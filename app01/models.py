@@ -417,7 +417,7 @@ class ProjectPathTemplate(models.Model):
     def __str__(self):
         return f"{self.name} - {self.relative_path}"
 
-    ...
+
 class TaskManage(models.Model):
     """任务管理表"""
 
