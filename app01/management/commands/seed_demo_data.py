@@ -493,7 +493,10 @@ class Command(BaseCommand):
             )
 
     def _clear_demo_data(self):
-        """只删除带有演示命名空间标记的数据，保护其他业务记录"""
+        """只删除演示命名空间数据；遇到非演示数据引用时整体回滚。"""
+        deleted_count = 0
+        retained_template_count = 0
+        retained_org_count = 0
         try:
             with transaction.atomic():
                 # 先收集相关主键，后续清理子表时使用。
@@ -530,6 +533,24 @@ class Command(BaseCommand):
                     note__startswith=f"{DEMO_TAG}|",
                 ).delete()[0]
 
+                # 项目资料、回款和工单进度日志都使用 PROTECT 外键，
+                # 必须先于项目或工单删除。
+                deleted_count += models.ProjectResource.objects.filter(
+                    project_id__in=project_ids,
+                    display_name__startswith=f"{DEMO_TAG} ",
+                    note__startswith=DEMO_TAG,
+                ).delete()[0]
+
+                deleted_count += models.ProjectPayment.objects.filter(
+                    project_id__in=project_ids,
+                    note__startswith=f"{DEMO_TAG}|payment|",
+                ).delete()[0]
+
+                deleted_count += models.OrderProgressLog.objects.filter(
+                    order_id__in=order_ids,
+                    note__startswith=f"{DEMO_TAG}|order-log|",
+                ).delete()[0]
+                
                 # 再删除任务、工单和项目。若还有非演示数据引用它们，
                 # PROTECT 会阻止删除并使整个事务回滚。
                 deleted_count += demo_tasks.delete()[0]
