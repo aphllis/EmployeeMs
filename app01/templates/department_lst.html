@@ -1,7 +1,6 @@
 {% extends 'layout.html' %}
 {% block content %}
-<div class="container" style="width: 80rem">
-
+<div class="page-shell">
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item">
             <a class="nav-link active" href="/department/lst/">部门</a>
@@ -13,7 +12,7 @@
 
     {% if can_add %}
     <div class="mb-2">
-        <a class="btn btn-success btn-sm" href="/department/add/">
+        <a class="btn btn-primary btn-sm" href="/department/add/">
             <i class="bi bi-plus-circle-fill"></i> 新建部门
         </a>
     </div>
@@ -50,28 +49,27 @@
                         <td>{{ obj.parent.title|default:"—" }}</td>
                         <td>{{ obj.description|default:"—" }}</td>
                         <td>{{ obj.employee_count }}</td>
-                        <td>
-                            <form method="post" action="/department/{{ obj.id }}/status/" class="d-inline">
+                        <td class="align-middle">
+                            <form method="post" action="/department/{{ obj.id }}/status/" class="d-inline-block">
                                 {% csrf_token %}
-                                {% if can_change %}
-                                <button
-                                    class="btn btn-sm {% if obj.is_active %}btn-success{% else %}btn-warning{% endif %}"
-                                    type="submit">
-                                    {% if obj.is_active %}启用{% else %}禁用{% endif %}
-                                </button>
-                                {% else %}
-                                <button
-                                    class="btn btn-sm {% if obj.is_active %}btn-success{% else %}btn-warning{% endif %}"
-                                    type="submit" disabled="false">
-                                    {% if obj.is_active %}启用{% else %}禁用{% endif %}
-                                </button>
-                                {% endif %}
-
+                                <div
+                                    class="form-check form-switch d-flex justify-content-center align-items-center gap-1 m-0">
+                                    <input class="form-check-input m-0" type="checkbox" role="switch"
+                                        id="department-status-{{ obj.id }}" 
+                                        {% if obj.is_active %}checked{% endif %} 
+                                        {% if not can_change %}disabled{% endif %}
+                                        aria-label="{% if obj.is_active %}停用{{ obj.title }}{% else %}启用{{ obj.title }}{% endif %}"
+                                        title="{% if obj.is_active %}切换停用{% else %}切换启用{% endif %}"
+                                        onchange="this.form.requestSubmit()">
+                                    <label class="form-check-label small text-muted" for="department-status-{{ obj.id }}">
+                                        {{ obj.is_active|yesno:"启用,停用" }}
+                                    </label>
+                                </div>
                             </form>
                         </td>
                         {% if can_change %}
                         <td>
-                            <a class="btn btn-primary btn-sm" href="/department/edit/?nid={{ obj.id }}">
+                            <a  href="/department/edit/?nid={{ obj.id }}">
                                 编辑
                             </a>
                         </td>

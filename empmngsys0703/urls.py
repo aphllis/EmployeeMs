@@ -56,16 +56,19 @@ urlpatterns = [
     ),
     # RESTFUL API DRF实现
     path("api/v2/", include(router.urls)),
+
     # 部门管理
-    path("department/lst/", department.department_lst),
-    path("department/add/", department.department_add),
-    path("department/<int:nid>/status/", department.department_status),
-    path("department/edit/", department.department_edit),
+    path("department/lst/", department.department_lst,name="department_lst"),
+    path("department/add/", department.department_add,name="department_add"),
+    path("department/<int:nid>/status/", department.department_status,name="department_status"),
+    path("department/edit/", department.department_edit,name="department_edit"),
+
     # 职位管理
-    path("position/lst/", position.position_lst),
-    path("position/add/", position.position_add),
-    path("position/<int:nid>/edit/", position.position_edit),
-    path("position/<int:nid>/status/", position.position_status),
+    path("position/lst/", position.position_lst,name="position_lst"),
+    path("position/add/", position.position_add,name="position_add"),
+    path("position/<int:nid>/edit/", position.position_edit,name="position_edit"),
+    path("position/<int:nid>/status/", position.position_status,name="position_status"),
+
     # 员工管理
     path("employee/lst/", employee.employee_lst, name="employee_lst"),
     path("employee/add/", employee.employee_add, name="employee_add"),
@@ -94,6 +97,7 @@ urlpatterns = [
         employee_import.employee_import_confirm,
         name="employee_import_confirm",
     ),
+
     # 账号管理
     path("account/lst/", account.account_lst, name="account_lst"),
     path("account/<int:nid>/status/", account.account_status, name="account_status"),
@@ -108,9 +112,10 @@ urlpatterns = [
         name="account_update_roles",
     ),
     # 登录
-    path("login/", login.login_ds),
-    path("logout/", login.logout_ds),
-    path("img/code/", login.img_code),
+    path("login/", login.login_ds,name="login"),
+    path("logout/", login.logout_ds,name="logout"),
+    path("img/code/", login.img_code,name="login_captcha"),
+
     # 任务管理
     path("task/lst/", task.task_lst, name="task_lst"),
     path("task/add/", task.task_add, name="task_add"),
@@ -140,6 +145,7 @@ urlpatterns = [
         task.task_artifact_add,
         name="task_artifact_add",
     ),
+
     # 商务工单
     path("order/lst/", order.order_lst, name="order_lst"),
     path("order/add/", order.order_add, name="order_add"),
@@ -158,6 +164,7 @@ urlpatterns = [
         order.order_status,
         name="order_status",
     ),
+
     # 项目管理
     path("project/lst/", project.project_lst, name="project_lst"),
     path("project/add/", project.project_add, name="project_add"),
@@ -186,6 +193,7 @@ urlpatterns = [
         project.project_payment_add,
         name="project_payment_add",
     ),
+
     # 项目公共路径模版
     path(
         "project/path-templates/",
@@ -207,11 +215,13 @@ urlpatterns = [
         path_template.project_path_template_status,
         name="project_path_template_status",
     ),
+
     # 数据统计
     path("chart/lst/", chart.chart_lst, name="chart_lst"),
     path("chart/data/", chart.chart_data, name="chart_data"),
+
     # 个人中心
     path("profile/", profile.profile, name="profile"),
-    path("profile/password/", profile.change_password),
-    path("profile/avatar/", profile.change_avatar),
+    path("profile/password/", profile.change_password,name="profile_password"),
+    path("profile/avatar/", profile.change_avatar,name="profile_avatar"),
 ]

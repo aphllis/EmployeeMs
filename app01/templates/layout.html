@@ -1,127 +1,176 @@
 <!--定义母版-->
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
-    <link rel="stylesheet" href="{% static 'plugins/bootstrap-5.3.8/css/bootstrap.css'%}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}企业平台管理系统{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'plugins/bootstrap-5.3.8/css/bootstrap.css' %}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        .nav-avatar {
-            border-Radius: 50%;
-            display: block;
-            width: 24px;
-            height: 24px;
-            flex-Shrink: 0;
-        }
-    </style>
-    {% block css %}
-    {% endblock %}
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 
 <body>
-    <div class="navbar navbar-expand-lg bg-body-tertiary mb-3">
-        <div class="container">
-            <a class="navbar-brand" href="#">企业平台管理系统</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
-                aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNavDropdown">
-                <ul class="navbar-nav nav-fill me-auto">
-                    <!-- {% if can_view_account_management %} -->
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'account_lst' %}">账号权限管理</a>
-                    </li>
-                    <!-- {% endif %} -->
-                    {% if can_view_department_management or can_view_position_management %}
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" id="organizationDropdown" role="button"
-                            data-bs-toggle="dropdown" aria-expanded="false">
-                            组织架构
-                        </a>
-                        <ul class="dropdown-menu" aria-labelledby="organizationDropdown">
-                            {% if can_view_department_management %}
-                            <li>
-                                <a class="dropdown-item" href="/department/lst/">部门管理</a>
-                            </li>
-                            {% endif %}
-                            {% if can_view_position_management %}
-                            <li>
-                                <a class="dropdown-item" href="/position/lst/">职位管理</a>
-                            </li>
-                            {% endif %}
-                        </ul>
-                    </li>
-                    {% endif %}
-                    {% if can_view_employee_management %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'employee_lst' %}">员工管理</a>
-                    </li>
-                    {% endif %}
+<nav class="navbar navbar-expand-xl bg-white border-bottom sticky-top">
+    <div class="container-fluid page-shell">
+        <a class="navbar-brand fw-semibold"
+           href="{% if current_account %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}">
+            企业平台管理系统
+        </a>
 
-                    {% if can_view_project_management %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'project_lst' %}">项目管理</a>
-                    </li>
-                    {% endif %}
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#mainNavigation"
+                aria-controls="mainNavigation"
+                aria-expanded="false"
+                aria-label="展开导航">
+            <span class="navbar-toggler-icon"></span>
+        </button>
 
-                    {% if can_view_task_management %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'task_lst' %}">任务管理</a>
-                    </li>
-                    {% endif %}
-                    {% if can_view_order_management %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'order_lst' %}">工单管理</a>
-                    </li>
-                    {% endif %}
-                    {% if can_view_statistics %}
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="{% url 'chart_lst' %}">数据统计</a>
-                    </li>
-                    {% endif %}
-                </ul>
-                <ul class="navbar-nav">
-                    <li class="nav-item">
-                        <a class="nav-link" href="/login/">登录</a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                            <!--                        <img class="nav-avatar" src="" alt="用户头像">-->
-                            {{ request.session.info.username }}
-                        </a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item " href="/profile/" id="profile">个人中心</a></li>
-                            <li><a class="dropdown-item" href="/login/">切换账号</a></li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
-                            <li><a class="dropdown-item" href="/logout/">注销</a></li>
-                        </ul>
-                    </li>
-                </ul>
-            </div>
+        <div class="collapse navbar-collapse" id="mainNavigation">
+            <ul class="navbar-nav me-auto mb-2 mb-xl-0">
+
+                {% if can_view_account_management %}
+                <li class="nav-item">
+                    <a class="nav-link {% if active_section == 'accounts' %}active{% endif %}"
+                       {% if active_section == "accounts" %}aria-current="page"{% endif %}
+                       href="{% url 'account_lst' %}">
+                        账号权限
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if can_view_department_management or can_view_position_management %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle {% if active_section == 'organization' %}active{% endif %}"
+                       href="#" id="organizationDropdown"
+                       role="button" data-bs-toggle="dropdown"
+                       aria-expanded="false">
+                        组织架构
+                    </a>
+                    <ul class="dropdown-menu" aria-labelledby="organizationDropdown">
+                        {% if can_view_department_management %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'department_lst' %}">
+                                部门管理
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if can_view_position_management %}
+                        <li>
+                            <a class="dropdown-item" href="{% url 'position_lst' %}">
+                                职位管理
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if can_view_employee_management %}
+                <li class="nav-item">
+                    <a class="nav-link {% if active_section == 'employees' %}active{% endif %}"
+                       {% if active_section == "employees" %}aria-current="page"{% endif %}
+                       href="{% url 'employee_lst' %}">
+                        员工
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if can_view_project_management %}
+                <li class="nav-item">
+                    <a class="nav-link {% if active_section == 'projects' %}active{% endif %}"
+                       {% if active_section == "projects" %}aria-current="page"{% endif %}
+                       href="{% url 'project_lst' %}">
+                        项目
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if can_view_task_management %}
+                <li class="nav-item">
+                    <a class="nav-link {% if active_section == 'tasks' %}active{% endif %}"
+                       {% if active_section == "tasks" %}aria-current="page"{% endif %}
+                       href="{% url 'task_lst' %}">
+                        任务
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if can_view_order_management %}
+                <li class="nav-item">
+                    <a class="nav-link {% if active_section == 'orders' %}active{% endif %}"
+                       {% if active_section == "orders" %}aria-current="page"{% endif %}
+                       href="{% url 'order_lst' %}">
+                        工单
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if can_view_statistics %}
+                <li class="nav-item">
+                    <a class="nav-link {% if active_section == 'statistics' %}active{% endif %}"
+                       {% if active_section == "statistics" %}aria-current="page"{% endif %}
+                       href="{% url 'chart_lst' %}">
+                        数据统计
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <ul class="navbar-nav">
+                {% if current_account %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-2"
+                       href="#" role="button" data-bs-toggle="dropdown"
+                       aria-expanded="false">
+                        {% if current_account.profile_info.avatar %}
+                        <img class="nav-avatar"
+                             src="{{ current_account.profile_info.avatar.url }}"
+                             alt="">
+                        {% else %}
+                        <i class="bi bi-person-circle fs-5"></i>
+                        {% endif %}
+                        <span>{{ current_account.username }}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" href="{% url 'profile' %}">
+                                个人中心
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'logout' %}">
+                                注销
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'login' %}">登录</a>
+                </li>
+                {% endif %}
+            </ul>
         </div>
     </div>
-    <div>
-        {% block content %}
-        {% endblock %}
-    </div>
-    <script src="{% static 'js/jquery-4.0.0.js' %}"></script>
-    <script src="{% static 'plugins/bootstrap-5.3.8/js/bootstrap.bundle.js'%}"></script>
-    <script>
-        document.querySelectorAll(
-            '[data-bs-toggle="tooltip"]'
-        ).forEach(function (element) {
-            new bootstrap.Tooltip(element);
-        });
-    </script>
-    {% block js %}
-    {% endblock %}
-</body>
+</nav>
 
+<main id="main-content" class="site-main">
+    {% block content %}{% endblock %}
+</main>
+
+<script src="{% static 'js/jquery-4.0.0.js' %}"></script>
+<script src="{% static 'plugins/bootstrap-5.3.8/js/bootstrap.bundle.js' %}"></script>
+<script>
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (element) {
+        new bootstrap.Tooltip(element);
+    });
+</script>
+{% block js %}{% endblock %}
+</body>
 </html>

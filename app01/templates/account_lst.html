@@ -1,12 +1,12 @@
 {% extends 'layout.html' %}
 {% block content %}
-<div class="container" style="width: 80rem">
-    <div class="mb-2 d-flex">
+<div class="page-shell">
+    <div class="page-actions">
         <div class="me-auto"></div>
         <!--        搜索区-->
-        <form role="search" method="get" class="d-flex align-items-center gap-2 ms-auto flex-nowrap">
+        <form role="search" method="get" class="page-search">
             <input type="text" placeholder="搜索" class="form-control " name="q" value="{{search_data}}">
-            <button class="btn btn-outline-success " type="submit">
+            <button class="btn btn-outline-primary " type="submit">
                 <i class="bi bi-search"></i>
             </button>
         </form>
@@ -22,7 +22,7 @@
                     <th scope="col">Id</th>
                     <th scope="col">用户名</th>
                     <th scope="col">关联员工</th>
-                    <th scope="col">角色</th>
+                    <th scope="col">权限</th>
                     <th scope="col">状态</th>
                     <th scope="col">操作</th>
                 </tr>
@@ -48,25 +48,28 @@
                         <span class="text-muted">未分配角色</span>
                         {% endfor %}
                     </td>
-                    <td>
-                        {% if obj.is_active %}
-                        <button type="button" class="btn btn-success btn-sm status-btn" data-id="{{obj.id}}"
-                            data-status="false">启用</button>
-                        <!-- <span class="badge text-bg-success">启用</span> -->
-                        {% else %}
-                        <button type="button" class="btn btn-danger btn-sm status-btn" data-id="{{obj.id}}"
-                            data-status="true">禁用</button>
-                        {% endif %}
+                    <td class="align-middle">
+                        <div class="d-flex justify-content-center align-items-center gap-1 form-check form-switch m-0">
+                                <input class="form-check-input account-status-switch" type="checkbox" role="switch"
+                                    id="account-status-{{ obj.id }}" data-id="{{ obj.id }}" {% if obj.is_active %}
+                                    checked{% endif %} {% if not obj.can_change_status %}disabled{% endif %}
+                                    aria-label="{% if obj.is_active %}停用{{ obj.username }}{% else %}启用{{ obj.username }}{% endif %}"
+                                    title="{% if obj.is_active %}切换停用{% else %}切换启用{% endif %}"
+                                    >
+                            <label class="small text-muted mb-0" for="account-status-{{ obj.id }}">
+                                {{ obj.is_active|yesno:"启用,禁用" }}
+                            </label>
+                        </div>
                     </td>
                     <td>
                         {% if can_manage_account_roles %}
-                        <button type="button" class="btn btn-info btn-sm role-btn" data-id="{{obj.id}}"
-                            data-username="{{obj.username}}" data-roles="{{obj.current_role_ids|join:','}}">角色</button>
+                        <button type="button" class="btn btn-link text-primary text-decoration-none p-0 me-3 role-btn" data-id="{{obj.id}}"
+                            data-username="{{obj.username}}" data-roles="{{obj.current_role_ids|join:','}}">权限配置</button>
                         {% endif %}
 
                         {% if can_reset_account_password %}
-                        <button type="button" class="btn btn-warning btn-sm reset-password-btn" data-id="{{obj.id}}"
-                            data-username="{{obj.username}}">重置</button>
+                        <button type="button" class="btn btn-link text-danger text-decoration-none p-0 reset-password-btn" data-id="{{obj.id}}"
+                            data-username="{{obj.username}}">重置密码</button>
                         {% endif %}
                     </td>
                 </tr>
@@ -112,7 +115,7 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h6 class="modal-title">角色管理 | <span id="role-username"></span></h6>
+                    <h6 class="modal-title">权限管理 | <span id="role-username"></span></h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
@@ -131,7 +134,7 @@
 {% endblock %}
 {% block js %}
 <script>
-    /* 获取CSRF-TOKEN*/
+    /* 获取CSRF-TOKEN令牌*/
     function getCookie(name) {
         const cookies = document.cookie.split(";");
         for (const cookie of cookies) {
@@ -143,38 +146,51 @@
         return null;
     }
     /*启用/禁用 管理员 ajax请求*/
-    document.querySelectorAll(".status-btn").forEach(function (button) {
-        button.addEventListener("click", function () {
-            const accountId = this.dataset.id;
-            const newStatus = this.dataset.status;
+    document.querySelectorAll(".account-status-switch").forEach(function (toggle) {
+        toggle.addEventListener("change", async function () {
+            const checkbox = this;
+            const oldStatus = !checkbox.checked;
+            const newStatus = checkbox.checked;
 
-            fetch(`/account/${accountId}/status/`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "X-CSRFToken": getCookie("csrftoken"),
-                },
-                body: `is_active=${newStatus}`,
+            checkbox.disabled = true;
+
+
+            fetch(
+                `/account/${checkbox.dataset.id}/status/`,
+                {
+                    method: "POST",
+                    headers: {
+                        // Content-Type 告诉 Django，请求正文采用表单编码格式。
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        // 获取令牌，防止伪造请求
+                        "X-CSRFToken": getCookie("csrftoken"),
+                    },
+                    body: new URLSearchParams({
+                        is_active: String(newStatus),
+                    }),
+                }
+            ).then(async response => {
+                // 根据响应格式读取内容:
+                // 如果响应是 JSON，就解析为 JavaScript 对象，例如 {"success": true}。
+                // 否则按普通文本读取，并包装成 { error: "响应文本" }，方便后续统一读取错误信息。
+                const contentType = response.headers.get("content-type") || "";
+                const data = contentType.includes("application/json") ? await response.json() : { error: await response.text() }
+                if (!response.ok || data.success !== true) {
+                    alert(data.error || "状态修改失败");
+                    return;
+                }
+
+                // 接口成功后重新加载，刷新数据库中的状态和开关位置。
+                location.reload();
             })
-                .then(async response => {
-                    const contentType = response.headers.get("content-type") || "";
-                    const data = contentType.includes("application/json")
-                        ? await response.json()
-                        : { error: await response.text() };
-
-                    if (!response.ok || data.success !== true) {
-                        alert(data.error || "状态修改失败");
-                        return;
-                    }
-
-                    location.reload();
-                })
-                .catch(() => {
-                    alert("请求失败，请稍后重试");
+                .catch(error => {
+                    // 请求失败时恢复开关，避免画面显示与数据库状态不一致。
+                    checkbox.checked = oldStatus;
+                    checkbox.disabled = false;
+                    alert(error.message || "请求失败，请稍后重试");
                 });
         });
     });
-
 
     /*强制重置密码ajax*/
     let resetAccountId = null;

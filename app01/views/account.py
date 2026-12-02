@@ -53,12 +53,29 @@ def account_lst(req):
     can_reset_account_password = current_account.has_perm(
         "app01.reset_account_password"
     )
-
+    
+    current_is_superadmin = current_account.groups.filter(name="SuperAdmin").exists()
     # 给分页中的每行对象计算权限以控制按钮的状态
     for obj in page_queryset:
+        # 使用已预取的角色列表，同时供角色弹窗和状态权限判断使用。
+        role_groups = list(obj.groups.all())
         # 隐式定义了obj对象的属性current_role_ids
-        obj.current_role_ids = [group.id for group in obj.groups.all()]
+        obj.current_role_ids = [group.id for group in role_groups]
 
+        target_is_superadmin = any(group.name == "SuperAdmin" for group in role_groups)
+        target_employee_resigned = (
+            obj.employee_id
+            and obj.employee.employment_status == models.Employee.EMPLOYMENT_RESIGNED
+        )
+
+        # 不允许用户停用自己的账号；非 SuperAdmin 不能操作 SuperAdmin；
+        # 离职员工的停用账号不能直接重新启用。
+        obj.can_change_status = (
+            can_change_account
+            and obj.id != current_account.id
+            and (current_is_superadmin or not target_is_superadmin)
+            and not (target_employee_resigned and not obj.is_active)
+        )
     # 传给模版
     context = {
         "queryset": page_queryset,

@@ -1,20 +1,18 @@
 {% extends "layout.html" %}
 
 {% block content %}
-<div class="container" style="max-width: 80rem">
-
-    <div class="d-flex align-items-center gap-2 mb-2">
+<div class="page-shell">
+    <div class="page-actions mb-2">
         {% if can_add_task %}
         <a class="btn btn-success btn-sm" href="{% url 'task_add' %}">
             <i class="bi bi-plus-circle-fill"></i> 新建任务
         </a>
         {% endif %}
-
-        <form method="get" class="d-flex align-items-center gap-2 ms-auto flex-nowrap">
+        <form method="get" role="search" class="page-search">
             <input class="form-control" type="search" name="q" value="{{ search_data }}" placeholder="搜索任务、员工或工号"
-                style="width: 230px;">
+                aria-label="搜索任务、员工或工号">
 
-            <select class="form-select" name="status">
+            <select class="form-select" name="status" aria-label="按任务状态筛选">
                 <option value="">全部状态</option>
                 {% for value, label in status_choices %}
                 <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
@@ -23,7 +21,7 @@
                 {% endfor %}
             </select>
 
-            <button class="btn btn-outline-success flex-shrink-0 text-nowrap" type="submit" aria-label="搜索">
+            <button class="btn btn-outline-success" type="submit" aria-label="搜索">
                 <i class="bi bi-search"></i>
             </button>
         </form>

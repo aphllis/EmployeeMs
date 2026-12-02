@@ -1,14 +1,14 @@
 {% extends "layout.html" %}
 {% block content %}
-<div class="container" style="width: 80rem;">
-    <div class="d-flex gap-2 align-items-center mb-2">
+<div class="page-shell">
+    <div class="page-actions">
         {% if can_add_order %}
-        <a href="{% url 'order_add' %}" class="btn btn-success">
+        <a href="{% url 'order_add' %}" class="btn btn-primary">
             新建商务工单
         </a>
         {% endif %}
 
-        <form method="get" class="d-flex gap-2 ms-auto">
+        <form method="get" class="page-search" role="search">
             <input type="search" class="form-control" name="q" value="{{ search_data }}" placeholder="搜索工单或项目" title="搜索工单号、项目、客户或负责人">
 
             <select name="type" class="form-select">
@@ -69,7 +69,7 @@
                         </td>
                         {% if can_change_order %}
                         <td>
-                            <a href="{% url 'order_edit' order.id %}">编辑</a>
+                            <a href="{% url 'order_edit' order.id %}" >编辑</a>
                         </td>
                         {% endif %}
                     </tr>

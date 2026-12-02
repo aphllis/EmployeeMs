@@ -9,6 +9,31 @@ def task_navigation(request):
         # 未登录或已停用账号同意视为没有权限
         return bool(active_account and account.has_perm(permission_name))
 
+    url_name = ""
+    if request.resolver_match:
+        url_name = request.resolver_match.url_name or ""
+
+    # 根据路由名确定当前导航高亮区域。
+    section_prefixes = {
+        "accounts": ("account_",),
+        "organization": ("department_", "position_"),
+        "employees": ("employee_",),
+        "projects": ("project_",),
+        "tasks": ("task_",),
+        "orders": ("order_",),
+        "statistics": ("chart_",),
+        "profile": ("profile",),
+    }
+    # 高亮主导航
+    active_section = next(
+        (
+            section
+            for section, prefixes in section_prefixes.items()
+            if url_name.startswith(prefixes)
+        ),
+        "",
+    )
+
     can_view_tasks = has_perm("app01.view_taskmanage") or has_perm(
         "app01.view_own_taskmanage"
     )
@@ -22,6 +47,8 @@ def task_navigation(request):
         )
     )
     context = {
+        "current_account": account if active_account else None,
+        "active_section": active_section,
         "can_view_account_management": has_perm("app01.view_account"),
         "can_view_employee_management": has_perm("app01.view_employee"),
         "can_view_department_management": has_perm("app01.view_department"),

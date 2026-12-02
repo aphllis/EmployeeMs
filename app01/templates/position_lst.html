@@ -1,8 +1,8 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<div class="container" style="width: 80rem">
-    <ul class="nav nav-tabs mb-3">
+<div class="page-shell">
+    <ul class="nav nav-tabs mb-2">
         <li class="nav-item">
             <a class="nav-link" href="/department/lst/">部门</a>
         </li>
@@ -14,21 +14,15 @@
     <div class="mb-2 d-flex align-items-center">
         <div class="me-auto">
             {% if can_add %}
-            <a class="btn btn-success btn-sm" href="/position/add/">
+            <a class="btn btn-primary btn-sm" href="/position/add/">
                 <i class="bi bi-plus-circle-fill"></i> 新建职位
             </a>
             {% endif %}
         </div>
 
-        <form method="get" class="d-flex">
-            <input
-                type="text"
-                name="q"
-                class="form-control"
-                placeholder="搜索职位、说明或部门"
-                value="{{ search_data }}"
-            >
-            <button class="btn btn-outline-success flex-shrink-0 text-nowrap" type="submit" aria-label="搜索">
+        <form method="get" class="page-search" role="search">
+            <input type="text" name="q" class="form-control" placeholder="搜索职位、说明或部门" value="{{ search_data }}">
+            <button class="btn btn-outline-primary flex-shrink-0 text-nowrap" type="submit" aria-label="搜索">
                 <i class="bi bi-search"></i>
             </button>
         </form>
@@ -57,30 +51,31 @@
                     <td>{{ obj.department.title|default:"未分配部门" }}</td>
                     <td>{{ obj.name }}</td>
                     <td>{{ obj.description|default:"—" }}</td>
-                    <td>{{ obj.is_active|yesno:"启用,停用" }}</td>
+                    <td class="align-middle">
+                        <form method="post" action="/position/{{ obj.id }}/status/" class="d-inline-block">
+                            {% csrf_token %}
+                            
+                            <div
+                                class="form-check form-switch d-flex justify-content-center align-items-center gap-1 m-0">
+                                <input class="form-check-input m-0" type="checkbox" role="switch"
+                                    id="position-status-{{ obj.id }}" {% if obj.is_active %}checked{% endif %} 
+                                    {% if not can_change %}disabled{% endif %}
+                                    aria-label="{% if obj.is_active %}停用职位{{ obj.name }}{% else %}启用职位{{ obj.name }}{% endif %}"
+                                    title="{% if obj.is_active %}切换停用{% else %}切换启用{% endif %}"
+                                    onchange="this.form.requestSubmit()">
+
+                                <label class="form-check-label small text-muted" for="position-status-{{ obj.id }}">
+                                    {{ obj.is_active|yesno:"启用,停用" }}
+                                </label>
+                            </div>
+                        </form>
+                    </td>
 
                     {% if can_change %}
                     <td>
-                        <a
-                            class="btn btn-primary btn-sm"
-                            href="/position/{{ obj.id }}/edit/"
-                        >
+                        <a  href="/position/{{ obj.id }}/edit/">
                             编辑
                         </a>
-
-                        <form
-                            method="post"
-                            action="/position/{{ obj.id }}/status/"
-                            class="d-inline"
-                        >
-                            {% csrf_token %}
-                            <button
-                                class="btn btn-sm {% if obj.is_active %}btn-warning{% else %}btn-success{% endif %}"
-                                type="submit"
-                            >
-                                {% if obj.is_active %}停用{% else %}启用{% endif %}
-                            </button>
-                        </form>
                     </td>
                     {% endif %}
                 </tr>

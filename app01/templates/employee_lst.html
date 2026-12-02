@@ -1,22 +1,22 @@
 {% extends 'layout.html' %}
 {% block content %}
 
-<div class="container" style="width: 80rem">
-    <div class="d-flex align-items-center gap-2 mb-2">
-        <div class="me-auto">
+<div class="page-shell">
+    <div class="page-actions">
+        <div>
             {% if can_add %}
-            <a class="btn btn-success btn-sm" href="{% url 'employee_add' %}">
+            <a class="btn btn-primary btn-sm" href="{% url 'employee_add' %}">
                 <i class="bi bi-plus-circle-fill"></i> 新建员工
             </a>
-            <a class="btn btn-success btn-sm" href="{% url 'employee_import' %}">
+            <a class="btn btn-primary btn-sm" href="{% url 'employee_import' %}">
                 <i class="bi bi-file-earmark-spreadsheet"></i> Excel 批量导入
             </a>
             {% endif %}
         </div>
 
-        <form method="get" class="d-flex align-items-center gap-2 ms-auto flex-nowrap">
+        <form method="get" class="page-search" role="search">
             <input type="search" name="q" class="form-control" placeholder="搜索姓名、工号、部门或职位" value="{{ search_data }}">
-            <button class="btn btn-outline-success" type="submit">
+            <button class="btn btn-outline-primary" type="submit">
                 <i class="bi bi-search"></i>
             </button>
         </form>
@@ -57,7 +57,15 @@
                     <td>{{ obj.entry_date|date:"Y-m-d"|default:"—" }}</td>
                     <td>{{ obj.department.title|default:"—" }}</td>
                     <td>{{ obj.position.name|default:"—" }}</td>
-                    <td>{{ obj.get_employment_status_display }}</td>
+                    <td>
+                        <span class="employment-status">
+                            <span
+                                class="employment-status-dot {% if obj.employment_status == 'active' %}is-active{% else %}is-resigned{% endif %}"
+                                aria-hidden="true">
+                            </span>
+                            {{ obj.get_employment_status_display }}
+                        </span>
+                    </td>
 
                     {% if can_view_account %}
                     {% if obj.login_account %}
@@ -69,14 +77,17 @@
 
                     {% if can_change %}
                     <td>
-                        <a class="btn btn-primary btn-sm" href="{% url 'employee_edit' obj.id %}">
+                        <a href="{% url 'employee_edit' obj.id %}">
                             编辑
                         </a>
                         {% if can_change and obj.employment_status == "active" %}
-                        <form method="post" action="{% url 'employee_offboard' obj.id %}"
+                        <form method="post" action="{% url 'employee_offboard' obj.id %}" class="d-inline"
                             onsubmit="return confirm('办理离职后，该员工账号将被停用。确定继续吗？');">
                             {% csrf_token %}
-                            <button class="btn btn-danger btn-sm" type="submit">办理离职</button>
+                            <button type="submit"
+                                class="btn btn-link link-danger p-0 text-decoration-none align-baseline">
+                                办理离职
+                            </button>
                         </form>
                         {% endif %}
                     </td>

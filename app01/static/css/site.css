@@ -1,0 +1,189 @@
+:root {
+    --page-bg: #f5f7fa;
+    --card-border: #e6eaf0;
+    --text-main: #263445;
+    --text-muted: #68778a;
+}
+
+body {
+    min-height: 100vh;
+    color: var(--text-main);
+    background: var(--page-bg);
+}
+a {
+    text-decoration: none;
+}
+.site-main {
+    padding-block: 1.25rem 2rem;
+}
+
+.page-shell {
+    width: calc(100% - 2rem);
+    max-width: 90rem;
+    margin-inline: auto;
+}
+
+.page-shell-narrow {
+    max-width: 70rem;
+}
+
+.page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.page-heading h1,
+.page-heading h2 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2vw, 1.8rem);
+}
+
+.page-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.page-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+}
+
+.page-search {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex: 1 1 24rem;
+    flex-wrap: wrap;
+}
+
+.page-search input {
+    flex: 1 1 14rem;
+    max-width: 28rem;
+}
+
+.page-search select {
+    flex: 0 1 11rem;
+}
+
+.card {
+    border-color: var(--card-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 0.15rem 0.6rem rgb(20 40 70 / 4%);
+}
+
+.card-header {
+    font-weight: 600;
+    background: #fff;
+    border-bottom-color: var(--card-border);
+}
+
+.table {
+    vertical-align: middle;
+}
+
+.table thead th {
+    color: #4b5b6e;
+    background: #f8fafc;
+    white-space: nowrap;
+}
+
+.table td {
+    overflow-wrap: anywhere;
+}
+
+.nav-avatar {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-avatar {
+    width: 7.5rem;
+    height: 7.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--card-border);
+}
+
+.dashboard-chart {
+    width: 100%;
+    height: clamp(18rem, 34vw, 23rem);
+}
+
+.login-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 1.25rem;
+    background:
+        radial-gradient(circle at top left, #e5efff 0, transparent 40%),
+        var(--page-bg);
+}
+
+.login-card {
+    width: min(100%, 28rem);
+    border: 0;
+    border-radius: 1rem;
+    box-shadow: 0 1rem 3rem rgb(20 40 70 / 12%);
+}
+
+.employment-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.employment-status-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    flex: 0 0 0.55rem;
+    border-radius: 50%;
+}
+
+.employment-status-dot.is-active {
+    background-color: #198754;
+}
+
+.employment-status-dot.is-resigned {
+    background-color: #6c757d;
+}
+
+/*移动端响应式样式：当浏览器视口宽度不超过 767.98px 时，括号里的规则生效；宽度更大时则不生效。  */
+@media (max-width: 767.98px) {
+    .page-shell {
+        width: calc(100% - 1.25rem);
+    }
+
+    .page-search {
+        width: 100%;
+        justify-content: stretch;
+    }
+
+    .page-search input {
+        max-width: none;
+    }
+
+    .page-search select {
+        flex: 1 1 8rem;
+    }
+
+    .page-heading .page-actions {
+        width: 100%;
+    }
+}

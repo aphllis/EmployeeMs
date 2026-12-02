@@ -1,14 +1,14 @@
-from datetime import date, timedelta
 from decimal import Decimal
+from datetime import date, timedelta
 
 from decouple import config
-from django.contrib.auth.hashers import make_password
-from django.contrib.auth.models import Group
-from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
-
+from django.contrib.auth.models import Group
 from django.db.models.deletion import ProtectedError
+from django.contrib.auth.hashers import make_password
+from django.core.management.base import BaseCommand, CommandError
+
 from app01 import models
 
 # 演示命名空间
@@ -550,7 +550,7 @@ class Command(BaseCommand):
                     order_id__in=order_ids,
                     note__startswith=f"{DEMO_TAG}|order-log|",
                 ).delete()[0]
-                
+
                 # 再删除任务、工单和项目。若还有非演示数据引用它们，
                 # PROTECT 会阻止删除并使整个事务回滚。
                 deleted_count += demo_tasks.delete()[0]
