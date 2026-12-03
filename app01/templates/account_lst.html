@@ -19,7 +19,7 @@
         <table class="table table-bordered mb-0 text-center">
             <thead>
                 <tr>
-                    <th scope="col">Id</th>
+                    {% include "includes/sortable_th.html" with label="ID" sort_key="id" sort_url=sort_urls.id %}
                     <th scope="col">用户名</th>
                     <th scope="col">关联员工</th>
                     <th scope="col">权限</th>

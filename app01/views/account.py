@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.models import Group
 
 from app01 import models
+from app01.utils.sorting import apply_sorting
 from app01.utils.pagination import Pagination
 from app01.utils.form import (
     AccountResetModelForm,
@@ -30,6 +31,13 @@ def account_lst(req):
         .filter(**data_dict)
         .order_by("id")
     )
+    sort_fields={
+        "id":"id",
+        "username":"username",
+        "employee_name":"employee__name",
+        "is_active":"is_active",
+    }
+    queryset,sort_context=apply_sorting(req,queryset,sort_fields)
     if queryset.exists():
         query_obj = Pagination(request=req, queryset=queryset)
         page_queryset = query_obj.page_queryset
@@ -93,6 +101,7 @@ def account_lst(req):
             Group.objects.exclude(name="RegularEmployee").values("id", "name")
         ),
     }
+    context.update(sort_context)
     return render(req, "account_lst.html", context)
 
 

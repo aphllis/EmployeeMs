@@ -1,4 +1,5 @@
 {% extends 'layout.html' %}
+
 {% block content %}
 
 <div class="page-shell">
@@ -58,13 +59,12 @@
                     <td>{{ obj.department.title|default:"—" }}</td>
                     <td>{{ obj.position.name|default:"—" }}</td>
                     <td>
-                        <span class="employment-status">
-                            <span
-                                class="employment-status-dot {% if obj.employment_status == 'active' %}is-active{% else %}is-resigned{% endif %}"
-                                aria-hidden="true">
-                            </span>
-                            {{ obj.get_employment_status_display }}
-                        </span>
+                        {% if obj.employment_status == "active" %}
+                        <span class="employment-status-dot is-active" aria-hidden="true"></span>
+                        {% else %}
+                        <span class="employment-status-dot is-resigned" aria-hidden="true"></span>
+                        {% endif %}
+                        {{ obj.get_employment_status_display }}
                     </td>
 
                     {% if can_view_account %}
