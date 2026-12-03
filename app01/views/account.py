@@ -31,12 +31,15 @@ def account_lst(req):
         .filter(**data_dict)
         .order_by("id")
     )
+
+    # 搜索和过滤逻辑完成后，分页之前调用。
     sort_fields={
         "id":"id",
         "username":"username",
         "employee_name":"employee__name",
         "is_active":"is_active",
     }
+
     queryset,sort_context=apply_sorting(req,queryset,sort_fields)
     if queryset.exists():
         query_obj = Pagination(request=req, queryset=queryset)
@@ -101,6 +104,7 @@ def account_lst(req):
             Group.objects.exclude(name="RegularEmployee").values("id", "name")
         ),
     }
+    # 现有 context 字典末尾加入：sort_context
     context.update(sort_context)
     return render(req, "account_lst.html", context)
 

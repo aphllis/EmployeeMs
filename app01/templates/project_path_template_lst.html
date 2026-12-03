@@ -4,16 +4,16 @@
 <div class="container" style="max-width: 80rem">
     <div class="d-flex align-items-center gap-2 mb-3">
         {% if can_add %}
-        <a class="btn btn-success btn-sm"
-           href="{% url 'project_path_template_add' %}">
-            新建路径模板
+        <a class="btn btn-primary btn-sm" href="{% url 'project_path_template_add' %}">
+            <i class="bi bi-plus-circle-fill"></i>新建路径模板
         </a>
         {% endif %}
 
         <form method="get" class="d-flex gap-2 ms-auto">
-            <input class="form-control" type="search" name="q"
-                   value="{{ search }}" placeholder="搜索模板名称或路径">
-            <button class="btn btn-outline-success" type="submit">搜索</button>
+            <input class="form-control" type="search" name="q" value="{{ search }}" placeholder="搜索模板名称或路径">
+            <button class="btn btn-outline-primary flex-shrink-0 text-nowrap" type="submit" aria-label="搜索">
+                <i class="bi bi-search"></i>
+            </button>
         </form>
     </div>
 
@@ -38,32 +38,36 @@
                         <td>{{ item.get_category_display }}</td>
                         <td>{{ item.get_share_root_display }}</td>
                         <td><code>{{ item.relative_path }}</code></td>
-                        <td>
-                            {% if item.is_active %}启用{% else %}停用{% endif %}
+                        <td class="align-middle">
+                            <form class="d-inline" method="post"
+                                action="{% url 'project_path_template_status' item.pk %}" class="d-inline-block">
+                                <div
+                                    class="form-check form-switch d-flex justify-content-center align-items-center gap-1 m-0">
+                                    <input class="form-check-input m-0" type="checkbox" role="switch"
+                                        id="project_path_template-{{ item.pk }}" {% if item.is_active %}checked{% endif
+                                        %} {% if not can_change %}disabled{% endif %}
+                                        aria-label="{% if item.is_active %}停用{{ item.name }}{% else %}启用{{ item.name }}{% endif %}"
+                                        title="{% if item.is_active %}切换停用{% else %}切换启用{% endif %}"
+                                        onchange="this.form.requestSubmit()">
+                                    <label class="form-check-label small text-muted"
+                                        for="project_path_template-{{ item.pk }}">
+                                        {{ item.is_active|yesno:"启用,停用" }}
+                                    </label>
+                                </div>
+                            </form>
                         </td>
                         {% if can_change %}
                         <td>
                             <a class="btn btn-outline-primary btn-sm"
-                               href="{% url 'project_path_template_edit' item.pk %}">
+                                href="{% url 'project_path_template_edit' item.pk %}">
                                 编辑
                             </a>
-                            <form class="d-inline" method="post"
-                                  action="{% url 'project_path_template_status' item.pk %}">
-                                {% csrf_token %}
-                                <input type="hidden" name="is_active"
-                                       value="{% if item.is_active %}false{% else %}true{% endif %}">
-                                <button class="btn btn-outline-secondary btn-sm"
-                                        type="submit">
-                                    {% if item.is_active %}停用{% else %}启用{% endif %}
-                                </button>
-                            </form>
                         </td>
                         {% endif %}
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="{% if can_change %}6{% else %}5{% endif %}"
-                            class="text-muted">
+                        <td colspan="{% if can_change %}6{% else %}5{% endif %}" class="text-muted">
                             暂无路径模板
                         </td>
                     </tr>

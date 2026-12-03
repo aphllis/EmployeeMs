@@ -56,7 +56,7 @@
                         <td>{{ project.get_stage_display }}</td>
                         <td>
                             {% if project.status == "active" %}
-                            <span class="badge text-bg-success">
+                            <span class="badge text-bg-primary">
                                 {{ project.get_status_display }}
                             </span>
                             {% elif project.status == "paused" %}

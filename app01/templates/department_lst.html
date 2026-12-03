@@ -27,13 +27,13 @@
             <table class="table table-bordered table-hover mb-0 text-center">
                 <thead>
                     <tr>
-                        <th>序号</th>
-                        <th>部门编码</th>
-                        <th>部门名称</th>
-                        <th>上级部门</th>
+                        {% include "includes/sortable_th.html" with label="ID" sort_key="id" sort_url=sort_urls.id %}
+                        {% include "includes/sortable_th.html" with label="部门编码" sort_key="code" sort_url=sort_urls.code %}
+                        {% include "includes/sortable_th.html" with label="部门名称" sort_key="title" sort_url=sort_urls.title %}
+                        {% include "includes/sortable_th.html" with label="上级部门" sort_key="parent" sort_url=sort_urls.parent %}
                         <th>部门说明</th>
-                        <th>员工人数</th>
-                        <th>状态</th>
+                        {% include "includes/sortable_th.html" with label="员工人数" sort_key="employee_count" sort_url=sort_urls.employee_count %}
+                        {% include "includes/sortable_th.html" with label="状态" sort_key="is_active" sort_url=sort_urls.is_active %}
                         {% if can_change %}
                         <th>操作</th>
                         {% endif %}
@@ -74,7 +74,6 @@
                             </a>
                         </td>
                         {% endif %}
-
                     </tr>
                     {% empty %}
                     <tr>

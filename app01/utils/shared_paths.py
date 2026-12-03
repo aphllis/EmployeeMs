@@ -28,7 +28,7 @@ def normalize_relative_share_path(value):
 
 def build_display_share_path(share_root,relative_path):
     """将共享盘配置键和数据库中的相对路径拼成展示的完整路径"""
-    root=settings.PROJECT_SHARE_ROOT.get(share_root,"")
+    root=settings.PROJECT_SHARE_ROOTS.get(share_root,"")
     # 本地没有配置共享盘根目录时，仍返回可识别的逻辑路径
     if not root :
         return f"{share_root}:/{relative_path}"

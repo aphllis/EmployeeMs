@@ -20,10 +20,10 @@
             <thead>
                 <tr>
                     {% include "includes/sortable_th.html" with label="ID" sort_key="id" sort_url=sort_urls.id %}
-                    <th scope="col">用户名</th>
-                    <th scope="col">关联员工</th>
-                    <th scope="col">权限</th>
-                    <th scope="col">状态</th>
+                    {% include "includes/sortable_th.html" with label="用户名" sort_key="username" sort_url=sort_urls.username %}
+                    {% include "includes/sortable_th.html" with label="关联员工" sort_key="employee_name" sort_url=sort_urls.employee_name %}
+                    <th scope="col">角色</th>
+                    {% include "includes/sortable_th.html" with label="状态" sort_key="is_active" sort_url=sort_urls.is_active %}
                     <th scope="col">操作</th>
                 </tr>
             </thead>
@@ -64,7 +64,7 @@
                     <td>
                         {% if can_manage_account_roles %}
                         <button type="button" class="btn btn-link text-primary text-decoration-none p-0 me-3 role-btn" data-id="{{obj.id}}"
-                            data-username="{{obj.username}}" data-roles="{{obj.current_role_ids|join:','}}">权限配置</button>
+                            data-username="{{obj.username}}" data-roles="{{obj.current_role_ids|join:','}}">角色配置</button>
                         {% endif %}
 
                         {% if can_reset_account_password %}

@@ -36,10 +36,11 @@
         <table class="table table-bordered mb-0 text-center">
             <thead>
                 <tr>
+                    {% include "includes/sortable_th.html" with label="ID" sort_key="id" sort_url=sort_urls.id %}
                     <th>所属部门</th>
                     <th>职位名称</th>
                     <th>说明</th>
-                    <th>状态</th>
+                    {% include "includes/sortable_th.html" with label="状态" sort_key="is_active" sort_url=sort_urls.is_active %}
                     {% if can_change %}
                     <th>操作</th>
                     {% endif %}
@@ -48,6 +49,7 @@
             <tbody>
                 {% for obj in queryset %}
                 <tr>
+                    <td>{{ obj.id }}</td>
                     <td>{{ obj.department.title|default:"未分配部门" }}</td>
                     <td>{{ obj.name }}</td>
                     <td>{{ obj.description|default:"—" }}</td>
@@ -81,7 +83,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="{% if can_change %}5{% else %}4{% endif %}" class="text-muted">
+                    <td colspan="{% if can_change %}6{% else %}5{% endif %}" class="text-muted">
                         {% if search_data %}
                         没有匹配的职位
                         {% else %}

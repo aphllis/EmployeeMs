@@ -70,7 +70,14 @@ class PositionModelForm(BootstrapModelForm):
 
 class EmployeeModelForm(BootstrapModelForm):
     name = forms.CharField(min_length=2, label="姓名")
-
+    gender=forms.TypedChoiceField(
+        label="性别",
+        choices=models.Employee.gender_choices,
+        coerce=int,
+        required=False,
+        empty_value=None,
+        widget=forms.RadioSelect,
+    )
     class Meta:
         model = models.Employee
         fields = [

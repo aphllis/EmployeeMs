@@ -7,6 +7,9 @@ class Bootstrap:
         super().__init__(*args, **kwargs)
         # 插件添加样式的循环写法(利用django的forms源码)
         for name,field in self.fields.items():
+            if isinstance(field.widget,forms.RadioSelect):
+                field.widget.attrs["class"]="form-check-input"
+                continue
             if name in self.bootstrap_exclude_fields:
                 field.widget.attrs['class'] = 'mb-2'
                 continue
