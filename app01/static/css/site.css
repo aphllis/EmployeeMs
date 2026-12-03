@@ -124,23 +124,40 @@ a {
     height: clamp(18rem, 34vw, 23rem);
 }
 
-.sort-arrows {
-    display: inline-flex;
-    flex-direction: column;
+.sort-indicator {
+    display: inline-flex !important;
+    flex-direction: column !important;
     align-items: center;
     justify-content: center;
-    margin-left: 0.35rem;
     vertical-align: middle;
+    width: 12px;
+    height: 14px;
+    gap: 1px;
 }
 
-.sort-arrows .bi {
-    color: #adb5bd;
-    font-size: 0.55rem;
-    line-height: 0.55rem;
+.sort-triangle-up,
+.sort-triangle-down {
+    display: block;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
 }
 
-.sort-arrows .is-active {
-    color: #0d6efd;
+.sort-triangle-up {
+    border-bottom: 5px solid #adb5bd;
+}
+
+.sort-triangle-down {
+    border-top: 5px solid #adb5bd;
+}
+
+.sort-indicator.sort-asc .sort-triangle-up {
+    border-bottom-color: #0d6efd;
+}
+
+.sort-indicator.sort-desc .sort-triangle-down {
+    border-top-color: #0d6efd;
 }
 
 .table-sort-link {

@@ -2,13 +2,10 @@
     sort_field == sort_key and sort_direction == "desc" %} aria-sort="descending" {% endif %}>
     <a class="table-sort-link" href="{{ sort_url }}" aria-label="按{{ label }}切换排序">
         <span>{{ label }}</span>
-        <span class="sort-arrows" aria-hidden="true">
-            <i class="bi bi-caret-up-fill
-                {% if sort_field == sort_key and sort_direction == 'asc' %}is-active{% endif %}">
-            </i>
-            <i class="bi bi-caret-down-fill
-                {% if sort_field == sort_key and sort_direction == 'desc' %}is-active{% endif %}">
-            </i>
-        </span>
+    <span class="sort-indicator{% if sort_field == sort_key and sort_direction == 'asc' %} sort-asc{% elif sort_field == sort_key and sort_direction == 'desc' %} sort-desc{% endif %}"
+      aria-hidden="true">
+    <span class="sort-triangle-up"></span>
+    <span class="sort-triangle-down"></span>
+</span>
     </a>
-</th>
+</th>   
