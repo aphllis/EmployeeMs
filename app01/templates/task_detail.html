@@ -120,9 +120,9 @@
                         <td>{{ artifact.get_resource_type_display }}</td>
                         <td>
                             <code>{{ artifact.display_path }}</code>
-                            <button type="button" class="btn btn-sm btn-outline-secondary copy-path"
-                                data-path="{{ artifact.display_path }}">
-                                复制路径
+                            <button type="button" class="btn btn-sm btn-text copy-path"
+                                data-path="{{ artifact.display_path }}" title="复制路径" aria-label="复制路径">
+                                <i class="bi bi-copy copy-path-icon"></i>
                             </button>
                         </td>
                         <td>{{ artifact.submitted_by.username }}</td>
@@ -169,15 +169,23 @@
     document.querySelectorAll(".copy-path").forEach(function (button) {
         button.addEventListener("click", async function () {
             const path = button.dataset.path;
-
+            const icon = button.querySelector(".copy-path-icon");
             if (!navigator.clipboard) {
                 alert("浏览器不支持自动复制，请选中路径后手动复制。");
                 return;
             }
-
             try {
                 await navigator.clipboard.writeText(path);
-                button.textContent = "已复制";
+                // 用“已复制”图标反馈状态，不替换按钮内部的 HTML。
+                icon.classList.replace("bi-copy", "bi-check2-square");
+                button.setAttribute("aria-label", "已复制");
+                button.title = "已复制";
+                // 短暂显示成功状态，然后恢复复制图标。
+                window.setTimeout(function () {
+                    icon.classList.replace("bi-check2-square", "bi-copy");
+                    button.setAttribute("aria-label", "复制路径");
+                    button.title = "复制路径";
+                }, 1500);
             } catch (error) {
                 alert("复制失败，请选中路径后手动复制。");
             }

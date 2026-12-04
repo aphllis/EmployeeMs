@@ -272,8 +272,8 @@ class ProjectPathTemplateForm(BootstrapModelForm):
             "share_root",
             "relative_path",
             "note",
-            "sort_order",
-            "is_active",
+            # "sort_order",
+            # "is_active",
         ]
         widgets = {"note": forms.Textarea(attrs={"rows":3}),}
 

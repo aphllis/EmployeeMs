@@ -83,7 +83,7 @@
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>项目资料位置</span>
             {% if can_add_resource %}
-            <a class="btn btn-sm btn-success" href="{% url 'project_resource_add' project.id %}">
+            <a class="btn btn-sm btn-primary" href="{% url 'project_resource_add' project.id %}">
                 登记资料位置
             </a>
             {% endif %}
@@ -271,7 +271,7 @@
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>项目回款</span>
             {% if can_add_payment %}
-            <a class="btn btn-sm btn-success" href="{% url 'project_payment_add' project.id %}">
+            <a class="btn btn-sm btn-primary" href="{% url 'project_payment_add' project.id %}">
                 登记到账
             </a>
             {% endif %}

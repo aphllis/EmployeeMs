@@ -33,14 +33,14 @@ def account_lst(req):
     )
 
     # 搜索和过滤逻辑完成后，分页之前调用。
-    sort_fields={
-        "id":"id",
-        "username":"username",
-        "employee_name":"employee__name",
-        "is_active":"is_active",
+    sort_fields = {
+        "id": "id",
+        "username": "username",
+        "employee_name": "employee__name",
+        "is_active": "is_active",
     }
 
-    queryset,sort_context=apply_sorting(req,queryset,sort_fields)
+    queryset, sort_context = apply_sorting(req, queryset, sort_fields)
     if queryset.exists():
         query_obj = Pagination(request=req, queryset=queryset)
         page_queryset = query_obj.page_queryset
@@ -64,7 +64,7 @@ def account_lst(req):
     can_reset_account_password = current_account.has_perm(
         "app01.reset_account_password"
     )
-    
+
     current_is_superadmin = current_account.groups.filter(name="SuperAdmin").exists()
     # 给分页中的每行对象计算权限以控制按钮的状态
     for obj in page_queryset:
@@ -184,6 +184,7 @@ def account_reset_password(req, nid):
 @require_POST
 @account_permission("app01.manage_account_roles")
 def account_update_roles(req, nid):
+    current_account = get_current_account(req)
     row_obj = models.Account.objects.filter(id=nid).first()
     if not row_obj:
         return JsonResponse({"success": False, "error": "账号不存在"}, status=404)
@@ -191,6 +192,19 @@ def account_update_roles(req, nid):
     form = AccountRoleForm(data=req.POST, instance=row_obj)
 
     if form.is_valid():
+        selected_groups = form.cleaned_data["gruops"]
+
+        current_superadmin = row_obj.groups.filter(name="SuperAdmin").exists()
+        keeps_superadmin = selected_groups.filter(name="SuperAdmin").exists()
+        if (
+            row_obj.pk == current_account.pk
+            and current_superadmin
+            and not keeps_superadmin
+        ):
+            return JsonResponse(
+                {"success": False, "error": "不能移除自己的SuperAdmin权限"},
+                status=400,
+            )
         form.save()
         return JsonResponse({"success": True, "id": row_obj.id})
     errors = []

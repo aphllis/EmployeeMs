@@ -19,7 +19,7 @@ a {
 
 .page-shell {
     width: calc(100% - 2rem);
-    max-width: 90rem;
+    max-width: 80rem;
     margin-inline: auto;
 }
 

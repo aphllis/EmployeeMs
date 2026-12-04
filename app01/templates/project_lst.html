@@ -5,10 +5,10 @@
         <div>
             {% if can_add_project %}
             <a href="{% url 'project_add' %}" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-circle-fill"></i>
+                <i class="bi bi-plus"></i>
                 新建项目
             </a>
-            {% endif %}
+            {% endif %}S
 
             {% if can_view_path_templates %}
             <a class="btn btn-outline-primary btn-sm" href="{% url 'project_path_template_lst' %}">

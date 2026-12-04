@@ -5,7 +5,7 @@
         <div class="me-auto"></div>
         <!--        搜索区-->
         <form role="search" method="get" class="page-search">
-            <input type="text" placeholder="搜索" class="form-control " name="q" value="{{search_data}}">
+            <input type="text" placeholder="搜索用户名" class="form-control " name="q" value="{{search_data}}">
             <button class="btn btn-outline-primary " type="submit">
                 <i class="bi bi-search"></i>
             </button>
@@ -16,7 +16,7 @@
             <i class="bi bi-list-ul"></i> 账号列表
         </div>
         <div></div>
-        <table class="table table-bordered mb-0 text-center">
+        <table class="table  mb-0 text-center">
             <thead>
                 <tr>
                     {% include "includes/sortable_th.html" with label="ID" sort_key="id" sort_url=sort_urls.id %}
@@ -36,7 +36,7 @@
                         {% if obj.employee %}
                         {{ obj.employee.employee_no }} {{ obj.employee.name }}
                         {% else %}
-                        <span class="text-muted">未关联员工</span>
+                        <span class="text-muted">&mdash;</span>
                         {% endif %}
                     </td>
                     <td>
@@ -64,7 +64,7 @@
                     <td>
                         {% if can_manage_account_roles %}
                         <button type="button" class="btn btn-link text-primary text-decoration-none p-0 me-3 role-btn" data-id="{{obj.id}}"
-                            data-username="{{obj.username}}" data-roles="{{obj.current_role_ids|join:','}}">角色配置</button>
+                            data-username="{{obj.username}}" data-roles="{{obj.current_role_ids|join:','}}">角色</button>
                         {% endif %}
 
                         {% if can_reset_account_password %}
