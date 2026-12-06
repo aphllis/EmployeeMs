@@ -319,13 +319,10 @@ def task_detail(req, task_id):
         context["detail_back_url"]=(
             # project/1/#project-tasks的url会让页面跳转到project/1/并滚动到html中id=project-tasks的区域显示
             f"{reverse('project_detail',kwargs={'project_id':task.project_id})}"
-            "#project-tasks"
+            "?tab=tasks#project-tasks"
         )
         
-        context["detail_back_label"]="返回项目列表"
-    print("##########################")
-    print(str(task.project_id),f"from_project={from_project}")
-    print(context["detail_back_url"])
+        context["detail_back_label"]="返回项目任务"
     return render(req, "task_detail.html",context)
 
 
