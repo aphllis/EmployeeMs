@@ -1,320 +1,348 @@
 {% extends "layout.html" %}
 
 {% block content %}
-<div class="page-shell page-shell-narrow">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <div class="text-muted">{{ project.project_code }}</div>
-            <h2 class="mb-0">{{ project.name }}</h2>
-        </div>
+<div class="page-shell">
+    <!-- 详情页标题栏 -->
+    {% url 'project_lst' as back_url %}
+    {% include "includes/detail_header.html" with identifier_label="项目编号" identifier=project.project_code title=project.name status_label=project.get_status_display edit_url=edit_url back_url=back_url %}
 
-        <div class="d-flex gap-2">
-            {% if can_edit_project %}
-            <a class="btn btn-outline-primary" href="{% url 'project_edit' project.id %}">
-                编辑项目
-            </a>
-            {% endif %}
+    <!-- 详情页导航 -->
+    <ul class="nav nav-tabs project-detail-tabs mb-2" id="project-detail-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-pane"
+                type="button" role="tab" aria-controls="overview-pane" aria-selected="true">项目概览</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks-pane" type="button"
+                role="tab" aria-controls="tasks-pane" aria-selected="false">任务与成果</button>
+        </li>
+        {% if can_view_orders or can_view_payments %}
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="business-tab" data-bs-toggle="tab" data-bs-target="#business-pane"
+                type="button" role="tab" aria-controls="business-pane" aria-selected="false">商务与回款</button>
+        </li>
+        {% endif %}
+    </ul>
 
-            <a class="btn btn-outline-secondary" href="{% url 'project_lst' %}">
-                返回列表
-            </a>
-        </div>
-    </div>
-
-    <!-- 项目基本资料 -->
-    <div class="card mb-3">
-        <div class="card-header">项目资料</div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <p>
-                        <strong>客户：</strong>
-                        {{ project.customer_name }}
-                    </p>
-                    <p>
-                        <strong>项目类型：</strong>
-                        {{ project.get_project_type_display }}
-                    </p>
-                    <p>
-                        <strong>项目阶段：</strong>
-                        {{ project.get_stage_display }}
-                    </p>
-                    <p>
-                        <strong>项目状态：</strong>
-                        {{ project.get_status_display }}
-                    </p>
+    <div class="tab-content" id="project-detail-tab-content">
+        <div class="tab-pane fade show active" id="overview-pane" role="tabpanel" aria-labelledby="overview-tab">
+            <!-- 项目基本资料 --> 
+            <div class="card mb-3">
+                <div class="card-header detail-header detail-section-title">
+                    项目资料
+                    {% if can_edit_project %}
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'project_edit' project.id %}">
+                        编辑资料
+                    </a>
+                    {% endif %}
                 </div>
-
-                <div class="col-md-6">
-                    <p>
-                        <strong>项目负责人：</strong>
-                        {{ project.manager.username|default:"待指派" }}
-                    </p>
-                    <p>
-                        <strong>计划开始：</strong>
-                        {{ project.planned_start|date:"Y-m-d"|default:"—" }}
-                    </p>
-                    <p>
-                        <strong>计划结束：</strong>
-                        {{ project.planned_end|date:"Y-m-d"|default:"—" }}
-                    </p>
-
-                    {% if can_view_orders %}
-                    <p>
-                        <strong>合同金额：</strong>
-                        {{ project.contract_amount }}
-                    </p>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <p>
+                                <span class="detail-field-label">客户：</span>
+                                <span class="detail-field-value">{{ project.customer_name }}</span>
+                            </p>
+                            <p>
+                                <span class="detail-field-label">项目类型：</span>
+                                <span class="detail-field-value">{{ project.get_project_type_display }}</span>
+                                
+                            </p>
+                            <p>
+                                <span class="detail-field-label">项目阶段：</span>
+                                <span class="detail-field-value">{{ project.get_stage_display }}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p>
+                                <span class="detail-field-label">项目状态：</span>
+                                <span class="detail-field-value">{{ project.get_status_display }}</span>
+                            </p>
+                            <p>
+                                <span class="detail-field-label">项目负责人：</span>
+                                <span class="detail-field-value">{{ project.manager.username|default:"待指派" }}</span>
+                            </p>
+                            <p>
+                                <span class="detail-field-label">计划开始：</span>
+                                <span class="detail-field-value">{{ project.planned_start|date:"Y-m-d"|default:"—" }}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-4">
+                            <p>
+                                <span class="detail-field-label">计划结束：</span>
+                                <span class="detail-field-value">{{ project.planned_end|date:"Y-m-d"|default:"—" }}</span>
+                            </p>
+                            {% if can_view_orders %}
+                            <p>
+                                <span class="detail-field-label">合同金额：</span>
+                                <span class="detail-field-value">{{ project.contract_amount }}</span>
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <h2 class="detail-section-title">设计要求</h2>
+                    {% if project.design_requirements %}
+                    <div class="detail-field-value">{{ project.design_requirements|linebreaks }}</div>
+                    {% else %}
+                    <div class="text-muted">尚未填写设计要求</div>
                     {% endif %}
                 </div>
             </div>
+            <!-- 共享盘资料索引 -->
+            <div class="card mb-3">
+                <div class="card-header detail-header">
+                    <span>资料路径</span>
+                    {% if can_add_resource %}
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'project_resource_add' project.id %}">
+                        登记资料
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover mb-0 text-center">
+                            <thead>
+                                <tr>
+                                    <th>资料名称</th>
+                                    <th>类别</th>
+                                    <th>类型</th>
+                                    <th>共享盘路径</th>
+                                    <th>来源模版</th>
+                                    <th>说明</th>
+                                    {% if can_add_resource %}
+                                    <th>操作</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for resource in resources %}
+                                <tr>
+                                    <td>{{ resource.display_name }}</td>
+                                    <td>{{ resource.get_category_display }}</td>
+                                    <td>{{ resource.get_resource_type_display }}</td>
+                                    <td>
+                                        <code>{{ resource.display_path }}</code>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary copy-path ms-1"
+                                            data-path="{{ resource.display_path }}">
+                                            复制路径
+                                        </button>
+                                    </td>
+                                    <td>{{ resource.path_template.name|default:"手动登记" }}</td>
+                                    <td>{{ resource.note|default:"—" }}</td>
+                                    {% if can_add_resource %}
+                                    <td>
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            href="{% url 'project_resource_edit' project_id=project.pk resource_id=resource.pk %}">
+                                            编辑
+                                        </a>
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="{% if can_add_resource %}7{% else %}6{% endif %}" class="text-center text-muted">
+                                        暂无共享盘资料索引
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
 
-            <hr>
-            <h5>设计要求</h5>
-            {% if project.design_requirements %}
-            <div>{{ project.design_requirements|linebreaks }}</div>
-            {% else %}
-            <div class="text-muted">尚未填写设计要求</div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="tasks-pane" role="tabpanel" aria-labelledby="tasks-tab">
+            <!-- 项目任务 -->
+            <!-- 添加id="project-tasks"能够通过url中的#project-tasks让页面滚动到任务区域 -->
+            <div class="card mb-3" id="project-tasks">
+                <div class="card-header detail-header">项目任务</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover text-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th>任务名称</th>
+                                    <th>执行员工</th>
+                                    <th>状态</th>
+                                    <th>进度</th>
+                                    <th>截止日期</th>
+                                    <th>详情</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for task in tasks %}
+                                <tr>
+                                    <td>{{ task.title }}</td>
+                                    <td>{{ task.executor.name }}</td>
+                                    <td>{{ task.get_status_display }}</td>
+                                    <td>
+                                        <div class="progress" role="progressbar" aria-valuenow="{{ task.progress }}"
+                                            aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar" style="width: {{ task.progress }}%">
+                                                {{ task.progress }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
+                                    <td>
+                                        <a href="{% url 'task_detail' task.id %}?from_project={{ project.pk }}">查看</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">
+                                        当前项目暂无可查看的任务
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+            {% if can_view_task_artifacts %}
+            <div class="card mb-3">
+                <div class="card-header detail-header">任务成果</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>任务名称</th>
+                                    <th>执行员工</th>
+                                    <th>成果名称</th>
+                                    <th>共享盘路径</th>
+                                    <th>登记时间</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for artifact in task_artifacts %}
+                                <tr>
+                                    <td>{{ artifact.task.title }}</td>
+                                    <td>{{ artifact.task.executor.name }}</td>
+                                    <td>{{ artifact.display_name }}</td>
+                                    <td><code>{{ artifact.display_path }}</code></td>
+                                    <td>{{ artifact.created_at|date:"Y-m-d H:i" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">
+                                        暂无任务成果路径
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
             {% endif %}
         </div>
-    </div>
+        {% if can_view_orders or can_view_payments %}
+        <div class="tab-pane fade" id="business-pane" role="tabpanel" aria-labelledby="business-tab">
+            <!-- 仅商务和项目管理权限用户可见 -->
+             {% if can_view_orders %}
+            <div class="card mb-3">
+                <div class="card-header detail-header">商务工单</div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover text-center mb-0">
+                            <thead>
+                                <tr>
+                                    <th>工单号</th>
+                                    <th>事项名称</th>
+                                    <th>类型</th>
+                                    <th>事项金额</th>
+                                    <th>负责人</th>
+                                    <th>状态</th>
+                                    <th>详情</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>{{ order.oid }}</td>
+                                    <td>{{ order.title }}</td>
+                                    <td>{{ order.get_type_display }}</td>
+                                    <td>{{ order.price }}</td>
+                                    <td>{{ order.assignee.username|default:"未指派" }}</td>
+                                    <td>{{ order.get_status_display }}</td>
+                                    <td>
+                                        <a href="{% url 'order_detail' order.id %}">查看</a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">
+                                        当前项目暂无商务工单
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            <!-- 普通员工不会收到 payments 数据，模板也不渲染财务区域 -->
+            {% if can_view_payments %}
+            <div class="card mb-3">
+                <div class="card-header detail-header">
+                    <span>项目回款</span>
+                    {% if can_add_payment %}
+                    <a class="btn btn-sm btn-primary" href="{% url 'project_payment_add' project.id %}">
+                        登记到账
+                    </a>
+                    {% endif %}
+                </div>
 
-    <!-- 共享盘资料索引 -->
-    <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>项目资料位置</span>
-            {% if can_add_resource %}
-            <a class="btn btn-sm btn-primary" href="{% url 'project_resource_add' project.id %}">
-                登记资料位置
-            </a>
+                <div class="card-body">
+                    <div class="table-responsive caption-top">
+                        <caption>
+                            <span class="detail-field-label">累计实际到账：</span>
+                            <span class="detail-field-value">{{ received_total }}</span>
+                        </caption>
+                    <table class="table table-bordered table-hover mb-0 text-center">
+                        <thead>
+                            <tr>
+                                <th>到账日期</th>
+                                <th>金额</th>
+                                <th>关联工单</th>
+                                <th>登记人</th>
+                                <th>说明</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr>
+                                <td>{{ payment.received_on|date:"Y-m-d" }}</td>
+                                <td>{{ payment.amount }}</td>
+                                <td>{{ payment.source_order.oid|default:"—" }}</td>
+                                <td>{{ payment.recorded_by.username }}</td>
+                                <td>{{ payment.note|default:"—" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">
+                                    暂无到账记录
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                </div>
+
+
+            </div>
             {% endif %}
         </div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>资料名称</th>
-                        <th>类别</th>
-                        <th>类型</th>
-                        <th>共享盘路径</th>
-                        <th>来源模版</th>
-                        <th>说明</th>
-                        {% if can_add_resource %}
-                        <th>操作</th>
-                        {% endif %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for resource in resources %}
-                    <tr>
-                        <td>{{ resource.display_name }}</td>
-                        <td>{{ resource.get_category_display }}</td>
-                        <td>{{ resource.get_resource_type_display }}</td>
-                        <td>
-                            <code>{{ resource.display_path }}</code>
-                            <button type="button" class="btn btn-sm btn-outline-secondary copy-path ms-1"
-                                data-path="{{ resource.display_path }}">
-                                复制路径
-                            </button>
-                        </td>
-                        <td>{{ resource.path_template.name|default:"手动登记" }}</td>
-                        <td>{{ resource.note|default:"—" }}</td>
-                        {% if can_add_resource %}
-                        <td>
-                            <a class="btn btn-sm btn-outline-primary"
-                                href="{% url 'project_resource_edit' project_id=project.pk resource_id=resource.pk %}">
-                                编辑
-                            </a>
-                        </td>
-                        {% endif %}
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="{% if can_add_resource %}7{% else %}6{% endif %}" class="text-center text-muted">
-                            暂无共享盘资料索引
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {% endif %}
     </div>
-
-    <!-- 项目任务 -->
-    <div class="card mb-3">
-        <div class="card-header">项目任务</div>
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover text-center mb-0">
-                <thead>
-                    <tr>
-                        <th>任务名称</th>
-                        <th>执行员工</th>
-                        <th>状态</th>
-                        <th>进度</th>
-                        <th>截止日期</th>
-                        <th>详情</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for task in tasks %}
-                    <tr>
-                        <td>{{ task.title }}</td>
-                        <td>{{ task.executor.name }}</td>
-                        <td>{{ task.get_status_display }}</td>
-                        <td>
-                            <div class="progress" role="progressbar" aria-valuenow="{{ task.progress }}"
-                                aria-valuemin="0" aria-valuemax="100">
-                                <div class="progress-bar" style="width: {{ task.progress }}%">
-                                    {{ task.progress }}%
-                                </div>
-                            </div>
-                        </td>
-                        <td>{{ task.due_date|date:"Y-m-d"|default:"—" }}</td>
-                        <td>
-                            <a href="{% url 'task_detail' task.id %}">查看</a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">
-                            当前项目暂无可查看的任务
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    
-    {% if can_view_task_artifacts %}
-    <div class="card mb-3">
-        <div class="card-header">任务成果路径</div>
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>任务名称</th>
-                        <th>执行员工</th>
-                        <th>成果名称</th>
-                        <th>共享盘路径</th>
-                        <th>登记时间</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for artifact in task_artifacts %}
-                    <tr>
-                        <td>{{ artifact.task.title }}</td>
-                        <td>{{ artifact.task.executor.name }}</td>
-                        <td>{{ artifact.display_name }}</td>
-                        <td><code>{{ artifact.display_path }}</code></td>
-                        <td>{{ artifact.created_at|date:"Y-m-d H:i" }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">
-                            暂无任务成果路径
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- 仅商务和项目管理权限用户可见 -->
-    {% if can_view_orders %}
-    <div class="card mb-3">
-        <div class="card-header">商务工单</div>
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover text-center mb-0">
-                <thead>
-                    <tr>
-                        <th>工单号</th>
-                        <th>事项名称</th>
-                        <th>类型</th>
-                        <th>事项金额</th>
-                        <th>负责人</th>
-                        <th>状态</th>
-                        <th>详情</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for order in orders %}
-                    <tr>
-                        <td>{{ order.oid }}</td>
-                        <td>{{ order.title }}</td>
-                        <td>{{ order.get_type_display }}</td>
-                        <td>{{ order.price }}</td>
-                        <td>{{ order.assignee.username|default:"未指派" }}</td>
-                        <td>{{ order.get_status_display }}</td>
-                        <td>
-                            <a href="{% url 'order_detail' order.id %}">查看</a>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="7" class="text-center text-muted">
-                            当前项目暂无商务工单
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- 普通员工不会收到 payments 数据，模板也不渲染财务区域 -->
-    {% if can_view_payments %}
-    <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>项目回款</span>
-            {% if can_add_payment %}
-            <a class="btn btn-sm btn-primary" href="{% url 'project_payment_add' project.id %}">
-                登记到账
-            </a>
-            {% endif %}
-        </div>
-
-        <div class="card-body">
-            <p class="fs-5">
-                <strong>累计实际到账：</strong>{{ received_total }}
-            </p>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>到账日期</th>
-                        <th>金额</th>
-                        <th>关联工单</th>
-                        <th>登记人</th>
-                        <th>说明</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for payment in payments %}
-                    <tr>
-                        <td>{{ payment.received_on|date:"Y-m-d" }}</td>
-                        <td>{{ payment.amount }}</td>
-                        <td>{{ payment.source_order.oid|default:"—" }}</td>
-                        <td>{{ payment.recorded_by.username }}</td>
-                        <td>{{ payment.note|default:"—" }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">
-                            暂无到账记录
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    {% endif %}
 </div>
 {% endblock %}
 

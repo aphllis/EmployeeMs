@@ -98,12 +98,10 @@
 
                         {% if can_change_task %}
                         <td>
-                            {% if task.status != "completed" and task.status != "cancelled" %}
-                            <a  href="{% url 'task_edit' task.id %}" >
-                                编辑
-                            </a>
+                            {% if task.can_edit %}
+                            <a href="{% url 'task_edit' task.id %}">编辑</a>
                             {% else %}
-                            <span>&mdash;</span>
+                            <span class="text-muted">—</span>
                             {% endif %}
                         </td>
                         {% endif %}

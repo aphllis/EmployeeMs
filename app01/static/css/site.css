@@ -204,6 +204,70 @@ td .employment-status-dot.is-active {
 td .employment-status-dot.is-resigned {
     background-color: #6c757d;
 }
+/* 项目、任务、工单详情页共用的标题栏。 */
+.detail-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.detail-heading {
+    min-width: 0;
+}
+
+.detail-identifier {
+    margin-bottom: 0.2rem;
+    color: var(--text-muted);
+    font-size: 0.8125rem; /* 13px：编号、辅助信息 */
+}
+
+.detail-title {
+    margin: 0;
+    color: var(--text-main);
+    font-size: 1.5rem; /* 24px：详情主标题 */
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.detail-status {
+    font-size: 0.8125rem;
+}
+
+.detail-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+/* 详情卡片中的字段标签和字段值。 */
+.detail-field-label {
+    color: var(--text-muted);
+    font-size: 0.875rem; /* 14px */
+    font-weight: 500;
+}
+
+.detail-field-value {
+    color: var(--text-main);
+    font-size: 0.875rem; /* 16px */
+}
+
+.detail-section-title {
+    margin-bottom: 0.5rem;
+    font-size: 1rem; /* 16px：卡片内小标题 */
+    font-weight: 600;
+}
+
+.table-action-link {
+    white-space: nowrap;
+}
+
+.project-detail-tabs .nav-link {
+    font-size: 0.9375rem;
+}
 
 /*移动端响应式样式：当浏览器视口宽度不超过 767.98px 时，括号里的规则生效；宽度更大时则不生效。  */
 @media (max-width: 767.98px) {
@@ -225,6 +289,13 @@ td .employment-status-dot.is-resigned {
     }
 
     .page-heading .page-actions {
+        width: 100%;
+    }
+    .detail-header {
+        align-items: flex-start;
+    }
+
+    .detail-actions {
         width: 100%;
     }
 }

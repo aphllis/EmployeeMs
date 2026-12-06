@@ -314,15 +314,21 @@
             },
             body: formData
         })
-            .then(response => response.json())
-            .then(data => {
-                if (!data.success) {
-                    document.getElementById("role-error").textContent = data.errors || data.error || "角色修改失败";
-                    return;
-                }
-                // alert("角色修改成功");
-                location.reload();
-            })
-    })
+        .then(async response =>{
+            const contentType=response.headers.get("content-type") || "";
+            const data=contentType.includes("application/json")
+            ? await response.json():{
+                success:false,
+                error:`服务器返回错误（HTTP ${response.status}），请查看web容器日志。`
+            };
+            if (!response.ok || !data.success){
+                document.getElementById("role-error").textContent=data.errors || data.error || "角色配置失败";
+                return ;
+            }
+            location.reload();
+        }).catch(error=>{
+            document.getElementById("role-error").textContent=error.message||"请求失败，请稍后重试";
+        });
+    });
 </script>
 {% endblock %}

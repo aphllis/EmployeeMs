@@ -192,7 +192,7 @@ def account_update_roles(req, nid):
     form = AccountRoleForm(data=req.POST, instance=row_obj)
 
     if form.is_valid():
-        selected_groups = form.cleaned_data["gruops"]
+        selected_groups = form.cleaned_data["groups"]
 
         current_superadmin = row_obj.groups.filter(name="SuperAdmin").exists()
         keeps_superadmin = selected_groups.filter(name="SuperAdmin").exists()

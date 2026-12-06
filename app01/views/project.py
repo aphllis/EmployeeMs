@@ -79,6 +79,10 @@ def project_lst(req):
             "can_view_path_templates": account.has_perm(
                 "app01.view_projectpathtemplate"
             ),
+            "can_edit_project":(
+                account.has_perm("app01.change_project")
+                or account.has_perm("app01.change_project_design")
+            ),
         },
     )
 
