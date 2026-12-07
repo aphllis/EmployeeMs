@@ -66,27 +66,6 @@
         </div>
     </div>
     {% endif %}
-
-    {% if can_cancel_task %}
-    <div class="card border-warning mb-3">
-        <div class="card-header">取消任务</div>
-        <div class="card-body">
-            <form method="post" action="{% url 'task_cancel' task.id %}">
-                {% csrf_token %}
-                <label class="form-label" for="{{ cancel_form.reason.id_for_label }}">
-                    取消原因
-                </label>
-                {{ cancel_form.reason }}
-                {% for error in cancel_form.reason.errors %}
-                <div class="text-danger small">{{ error }}</div>
-                {% endfor %}
-                <button class="btn btn-warning mt-2" type="submit">
-                    取消任务
-                </button>
-            </form>
-        </div>
-    </div>
-    {% endif %}
     <div class="card mb-3">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>任务成果路径</span>

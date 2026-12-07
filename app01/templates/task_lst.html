@@ -106,7 +106,7 @@
                             data-cancel-url="{% url 'task_cancel' task_id=task.pk %}" data-task-title="{{ task.title }}">取消</button>
                             {% endif %}
 
-                            {% if not task.can_edit and task.can_cancel %}
+                            {% if not task.can_edit and not task.can_cancel %}
                             <span class="text-muted">&mdash;</span>
                             {% endif %}
                         </td>
@@ -159,69 +159,86 @@
 {% endblock %}
 {% block js %}
 <script>
-    document.addEventListener('DOMContentLoaded',function(){
-        const cancelModalElement=document.getElementById("taskCancelModal");
+    document.addEventListener('DOMContentLoaded', function () {
+        const cancelModalElement = document.getElementById("taskCancelModal");
 
-        if (cancelModalElement){
-            const cancelModal=bootstrap.Modal.getOrCreateInstance(cancelModalElement);
-            const cancelForm=document.getElementById("taskCancelForm");
-            const taskTitle=document.getElementById("taskCancelTitle");
-            const errorBox=document.getElementById("taskCancelError");
-            const submitButton=cancelForm?.querySelector('button[type="submit"]');
+        if (cancelModalElement) {
+            const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+            const cancelForm = document.getElementById("taskCancelForm");
+            if (!cancelForm) { return; }
+            const taskTitle = document.getElementById("taskCancelTitle");
+            const errorBox = document.getElementById("taskCancelError");
+            const submitButton = cancelForm.querySelector('button[type="submit"]');
 
             //点击某行任务的取消按钮，将任务名称和后端地址填入共用弹窗
-            document.querySelectorAll(".js-task-cancel").forEach((button)=>function(){
-                button.addEventListener("click",()=>{
+            document.querySelectorAll(".js-task-cancel").forEach((button) => {
+                button.addEventListener("click", () => {
                     //清空表单
                     cancelForm.reset();
                     //添加取消表单的action url
-                    cancelForm.action=button.dateset.cancelUrl;
+                    cancelForm.action = button.dataset.cancelUrl;
                     //添加表单title内容
-                    taskTitle.textContent=button.dateset.taskTitle;
-                    
+                    taskTitle.textContent = button.dataset.taskTitle;
+
                     //清空错误信息，隐藏错误说明
-                    errorBox.textContent="";
+                    errorBox.textContent = "";
                     errorBox.classList.add("d-none");
                     //显示取消弹窗
                     cancelModal.show();
                 });
             });
-            
+
             //异步提交原因；校验错误显示在弹窗中，成功后刷新当前列表
-             cancelForm.addEventListener("submit",async (event)=>{
+            cancelForm.addEventListener("submit", async (event) => {
                 //阻止系统默认行为，在表单中多用于提交数据后的重新加载的阻止
                 event.preventDefault();
-
-                errorBox.textContent="";
+                errorBox.textContent = "";
                 errorBox.classList.add("d-none");
-                submitButton.disabeld=true;
-                
-                fetch(cancelForm.action,{
-                    method:"POST",
-                    body:new FormData(cancelForm),
-                    headers:{
-                        "Accept":"application/json",
-                        "X-Requested-With":"XMLHttpResponse",
-                    },
-                    credentials:"same-origin"
-                })
-             }).then(async response =>{
-                const contentType=response.headers.get("content-type")||"";
-                const result=contentType.includes("application/json")?await response.json():{}
-                if (!response.ok || ! result.success){
-                    const fieldErrors=Object.values(result.errors||{}).flat().map((error)=>typeof error === "string"?error:error.message);
-                    errorBox.textContent=result.error || fieldErrors.join(";") || "取消失败，请刷新页面后重试";
+                submitButton.disabled = true;
+                try {
+                    const response = await fetch(cancelForm.action, {
+                        method: "POST",
+                        body: new FormData(cancelForm),
+                        headers: {
+                            "Accept": "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                        },
+                        credentials: "same-origin",
+                    });
+
+                    const contentType = response.headers.get("content-type") || "";
+                    const result = contentType.includes("application/json")
+                        ? await response.json()
+                        : {
+                            success: false,
+                            error: "服务器返回了非 JSON 响应，请刷新页面后重试。",
+                        };
+
+                    if (!response.ok || !result.success) {
+                        const fieldErrors = Object.values(result.errors || {})
+                            .flat()
+                            .map((error) =>
+                                typeof error === "string" ? error : error.message
+                            );
+
+                        errorBox.textContent =
+                            result.error ||
+                            fieldErrors.join("；") ||
+                            "取消失败，请刷新页面后重试。";
+                        errorBox.classList.remove("d-none");
+                        return;
+                    }
+
+                    cancelModal.hide();
+                    window.location.reload();
+                } catch (error) {
+                    errorBox.textContent = "请求失败，请检查网络后重试。";
                     errorBox.classList.remove("d-none");
-                    return;
+                } finally {
+                    submitButton.disabled = false;
                 }
-                cancelModal.hide();
-                location.reload();
-             }).catch((error)=>{
-                errorBox.textContent="请求失败，请检查网络后重试";
-                errorBox.classList.remove("d-none");
-             })
-             submitButton.disabeld=false;
-        }
+            });
+        };
     });
 
 </script>

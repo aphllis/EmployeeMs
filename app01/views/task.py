@@ -229,7 +229,7 @@ def task_edit(request, task_id):
     )
 
 
-def _task_detail_context(account, task, progress_form=None, cancel_form=None):
+def _task_detail_context(account, task, progress_form=None):
     """详情页共用的权限判断和模板数据"""
     owns_task = account.employee_id == task.executor_id
 
@@ -246,10 +246,6 @@ def _task_detail_context(account, task, progress_form=None, cancel_form=None):
         account.has_perm("app01.add_taskartifact")
         and owns_task
         and task.status != models.TaskManage.STATUS_CANCELLED
-    )
-    can_cancel = account.has_perm("app01.change_taskmanage") and task.status not in (
-        models.TaskManage.STATUS_COMPLETED,
-        models.TaskManage.STATUS_CANCELLED,
     )
     artifacts = (
         task.artifacts.select_related("submitted_by").all()
@@ -285,8 +281,6 @@ def _task_detail_context(account, task, progress_form=None, cancel_form=None):
                 models.TaskManage.STATUS_CANCELLED,
             )
         ),
-        "can_cancel_task": can_cancel,
-        "cancel_form": cancel_form or (TaskCancelForm() if can_cancel else None),
         "can_view_source_order": account.has_perm("app01.view_order"),
     }
 
@@ -386,9 +380,10 @@ def task_cancel(request, task_id):
     form_is_valid = form.is_valid()
 
     with transaction.atomic():
-        task = get_object_or_404(
-            models.TaskManage.objects.select_for_update(),
-            pk=task_id,
+        task=(
+            models.TaskManage.objects.select_for_update()
+            .filter(pk=task_id)
+            .first()
         )
         if task is None:
             return JsonResponse({"success": False, "error": "任务不存在"}, status=404)
