@@ -3,7 +3,7 @@ from django.db.models import Q
 from django.db import transaction
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.http import require_POST, require_http_methods, require_GET
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 
 
 from app01 import models
@@ -87,16 +87,14 @@ def task_lst(req):
         page_queryset = []
         page_str = ""
         goto_page_str = ""
-        
+    can_change_task = account.has_perm("app01.change_taskmanage")
     for task in page_queryset:
-        task.can_edit = (
-            account.has_perm("app01.change_taskmanage")
-            and task.status
-            not in (
-                models.TaskManage.STATUS_COMPLETED,
-                models.TaskManage.STATUS_CANCELLED,
-            )
+        can_edit_task = task.status not in (
+            models.TaskManage.STATUS_COMPLETED,
+            models.TaskManage.STATUS_CANCELLED,
         )
+        task.can_edit = can_change_task and can_edit_task
+        task.can_cancel = can_change_task and can_edit_task
     return render(
         req,
         "task_lst.html",
@@ -108,7 +106,7 @@ def task_lst(req):
             "selected_status": status,
             "status_choices": models.TaskManage.STATUS_CHOICES,
             "can_add_task": account.has_perm("app01.add_taskmanage"),
-            "can_change_task": account.has_perm("app01.change_taskmanage"),
+            "can_change_task": can_change_task,
             "can_view_source_order": account.has_perm("app01.view_order"),
         },
     )
@@ -308,22 +306,22 @@ def task_detail(req, task_id):
         pk=task_id,
     )
     # 默认从任务列表进入，返回时回到任务列表。
-    context= _task_detail_context(account, task)
-    context["detail_back_url"]=reverse("task_lst")
-    context["detail_back_label"]="返回任务列表"
+    context = _task_detail_context(account, task)
+    context["detail_back_url"] = reverse("task_lst")
+    context["detail_back_label"] = "返回任务列表"
 
     # 只有入口项目确实是当前任务所属项目时，才生成项目返回地址。
     # 这样不会把用户提交的任意 URL 当作跳转目标。
-    from_project=req.GET.get("from_project")
+    from_project = req.GET.get("from_project")
     if task.project_id and from_project == str(task.project_id):
-        context["detail_back_url"]=(
+        context["detail_back_url"] = (
             # project/1/#project-tasks的url会让页面跳转到project/1/并滚动到html中id=project-tasks的区域显示
             f"{reverse('project_detail',kwargs={'project_id':task.project_id})}"
             "?tab=tasks#project-tasks"
         )
-        
-        context["detail_back_label"]="返回项目任务"
-    return render(req, "task_detail.html",context)
+
+        context["detail_back_label"] = "返回项目"
+    return render(req, "task_detail.html", context)
 
 
 @require_POST
@@ -380,7 +378,7 @@ def task_progress(req, task_id):
 @require_POST
 @account_permission("app01.change_taskmanage")
 def task_cancel(request, task_id):
-    """项目负责人取消任务；取消原因进入日志，不硬删除任务。"""
+    """从任务列表 AJAX 取消任务，并将取消原因写入进度日志"""
     account = get_current_account(request)
     form = TaskCancelForm(data=request.POST)
 
@@ -392,12 +390,13 @@ def task_cancel(request, task_id):
             models.TaskManage.objects.select_for_update(),
             pk=task_id,
         )
-
+        if task is None:
+            return JsonResponse({"success": False, "error": "任务不存在"}, status=404)
         if task.status in (
             models.TaskManage.STATUS_COMPLETED,
             models.TaskManage.STATUS_CANCELLED,
         ):
-            return HttpResponseForbidden("该任务已结束")
+            return JsonResponse({"success": False, "error": "该任务已结束"}, status=409)
 
         if form_is_valid:
             task.status = models.TaskManage.STATUS_CANCELLED
@@ -412,17 +411,14 @@ def task_cancel(request, task_id):
                 note=form.cleaned_data["reason"],
             )
 
-    # 无效表单没有写入数据；此时事务已退出，任务行锁已释放。
+    # 表单无效时没有写入数据，事务已结束，返回json给弹窗显示错误
     if not form_is_valid:
-        return render(
-            request,
-            "task_detail.html",
-            _task_detail_context(
-                account,
-                task,
-                cancel_form=form,
-            ),
-            status=400,
+        errors = {
+            field: [str(error) for error in error_list]
+            for field, error_list in form.errors.items()
+        }
+        return JsonResponse(
+            {"success":False,"errors":errors},
+            status=400
         )
-
-    return redirect("task_detail", task_id=task.pk)
+    return JsonResponse({"success":True,"message":"任务已取消","task_id":task.pk})

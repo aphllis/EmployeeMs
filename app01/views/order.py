@@ -187,7 +187,17 @@ def order_detail(req, order_id):
         ),
         pk=order_id,
     )
-    return render(req, "order_detail.html", _order_detail_context(account, order))
+    context=_order_detail_context(account,order)
+    context["detail_back_url"]=reverse("order_lst")
+    context["detail_back_label"]="返回工单列表"
+    from_project=req.GET.get("from_project")
+    if order.project_id and from_project == str(order.project_id):
+        context["detail_back_url"]=(
+            f"{reverse("project_detail",kwargs={'project_id':order.project_id})}"
+            "?tab=business#project-business"
+        )
+        context["detail_back_label"]="返回项目"
+    return render(req, "order_detail.html", context)
 
 
 @require_POST

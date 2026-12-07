@@ -1,14 +1,9 @@
 {% extends "layout.html" %}
 
 {% block content %}
-<div class="page-shell page-shell-narrow">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0">{{ task.title }}</h3>
-        {% url 'task_lst' as task_lst_url %}
-        <a class="btn btn-outline-secondary" href="{{ detail_back_url|default:task_lst_url }}">
-            {{ detail_back_label|default:"返回任务列表" }}
-        </a>
-    </div>
+<div class="page-shell ">
+    {% url 'task_lst' as back_url %}
+    {% include "includes/detail_header.html" with title=task.title status=task.status status_label=task.get_status_display back_url=detail_back_url|default:back_url back_label=detail_back_label|default:"返回任务列表" %}
 
     <div class="card mb-3">
         <div class="card-header">任务信息</div>

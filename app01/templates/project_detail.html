@@ -4,7 +4,7 @@
 <div class="page-shell">
     <!-- 详情页标题栏 -->
     {% url 'project_lst' as back_url %}
-    {% include "includes/detail_header.html" with identifier_label="项目编号" identifier=project.project_code title=project.name status_label=project.get_status_display edit_url=edit_url back_url=back_url %}
+    {% include "includes/detail_header.html" with identifier_label="项目编号" identifier=project.project_code title=project.name status=project.status status_label=project.get_status_display back_url=back_url back_label="返回项目列表"%}
 
     <!-- 详情页导航 -->
     <ul class="nav nav-tabs project-detail-tabs mb-2" id="project-detail-tabs" role="tablist">
@@ -246,7 +246,7 @@
         <div class="tab-pane fade" id="business-pane" role="tabpanel" aria-labelledby="business-tab">
             <!-- 仅商务和项目管理权限用户可见 -->
              {% if can_view_orders %}
-            <div class="card mb-3">
+            <div class="card mb-3" id="project-business">
                 <div class="card-header detail-header">商务工单</div>
                 <div class="card-body">
                     <div class="table-responsive">
@@ -272,7 +272,7 @@
                                     <td>{{ order.assignee.username|default:"未指派" }}</td>
                                     <td>{{ order.get_status_display }}</td>
                                     <td>
-                                        <a href="{% url 'order_detail' order.id %}">查看</a>
+                                        <a href="{% url 'order_detail' order.id %}?from_project={{ project.pk }}">查看</a>
                                     </td>
                                 </tr>
                                 {% empty %}
@@ -294,7 +294,7 @@
                 <div class="card-header detail-header">
                     <span>项目回款</span>
                     {% if can_add_payment %}
-                    <a class="btn btn-sm btn-primary" href="{% url 'project_payment_add' project.id %}">
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'project_payment_add' project.id %}">
                         登记到账
                     </a>
                     {% endif %}
@@ -369,10 +369,9 @@
     //如果url是/project/2/?tab=tasks#project-tasks，window.location.search 得到的是 ?tab=tasks
     const queryParams=new URLSearchParams(window.location.search);
     //确认需要打开哪个标签页
-    if (queryParams.get("tab") === "tasks"){
+    if (queryParams.has("tab") && (queryParams.get("tab") === "tasks")){
         const tasksTab=document.getElementById('tasks-tab');
         const projectTasks=document.getElementById("project-tasks");
-
         if (tasksTab && projectTasks){
             // shown.bs.tab在bootstrap中表示标签页已经显示完成 
             // { once: true } 表示这个监听器执行一次后就自动移除。
@@ -384,8 +383,20 @@
             },{once:true});
             //getOrCreateInstance() 获取或创建这个按钮对应的 Bootstrap 标签页实例
             //show() 切换到“任务与成果”标签页，并显示关联的 tasks-pane
-            bootstrap.Tab.getOrCreatedInstance(tasksTab).show();
+            bootstrap.Tab.getOrCreateInstance(tasksTab).show();
         }
-    }
+    }else if(queryParams.has("tab") && (queryParams.get("tab") === "business")){
+            const businessTab=document.getElementById("business-tab");
+            const projectBusiness=document.getElementById("project-business");
+            if (businessTab && projectBusiness){
+                businessTab.addEventListener('shown.bs.tab',function(){
+                    projectBusiness.scrollIntoView({
+                        behavior:"smooth",
+                        block:"start",
+                    });
+                },{once:true});
+                bootstrap.Tab.getOrCreateInstance(businessTab).show()
+            }
+        }
 </script>
 {% endblock %}

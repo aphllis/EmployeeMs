@@ -220,9 +220,13 @@
                 "Content-Type": "application/x-www-form-urlencoded",
                 "X-CSRFToken": getCookie("csrftoken")
             },
-            body:
-                `password=${encodeURIComponent(password)}` +
-                `&confirm_password=${encodeURIComponent(confirmPassword)}`
+            // body:
+            //     `password=${encodeURIComponent(password)}` +
+            //     `&confirm_password=${encodeURIComponent(confirmPassword)}`
+            body:new URLSearchParams({
+                password:password,
+                confirm_Password:confirmPassword
+            })
         })
             .then(response => response.json())
             .then(data => {
@@ -299,13 +303,13 @@
                     checkbox.value
                 );
             });
-        console.log("选中的checkbox：");
-        console.log(document.querySelectorAll(".role-checkbox:checked"));
+        // console.log("选中的checkbox：");
+        // console.log(document.querySelectorAll(".role-checkbox:checked"));
 
-        console.log("FormData：");
-        for (const [key, value] of formData.entries()) {
-            console.log(key, value);
-        }
+        // console.log("FormData：");
+        // for (const [key, value] of formData.entries()) {
+        //     console.log(key, value);
+        // }
         // ajax Post
         fetch(`/account/${roleAccountId}/role/`, {
             method: "POST",

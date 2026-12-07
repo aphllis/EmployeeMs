@@ -1,12 +1,9 @@
 {% extends "layout.html" %}
 {% block content %}
-<div class="page-shell page-shell-narrow">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0">{{ order.title }}</h3>
-        <a class="btn btn-outline-secondary" href="{% url 'order_lst' %}">
-            返回工单列表
-        </a>
-    </div>
+<div class="page-shell">
+        <!-- 详情页标题栏 -->
+    {% url 'order_lst' as back_url %}
+    {% include "includes/detail_header.html" with identifier_label="工单编号" identifier=order.oid title=order.title status=order.status status_label=order.get_status_display back_url=detail_back_url|default:back_url back_label=detail_back_label|default:"返回工单列表"%}
     <div class="card mb-3">
         <div class="card-header">工单信息</div>
         <div class="card-body">

@@ -100,8 +100,14 @@
                         <td>
                             {% if task.can_edit %}
                             <a href="{% url 'task_edit' task.id %}">编辑</a>
-                            {% else %}
-                            <span class="text-muted">—</span>
+                            {% endif %}
+                            {% if task.can_cancel %}
+                            <button type="button" class="btn btn-link link-danger text-decoration-none p-0 ms-2 js-task-cancel"
+                            data-cancel-url="{% url 'task_cancel' task_id=task.pk %}" data-task-title="{{ task.title }}">取消</button>
+                            {% endif %}
+
+                            {% if not task.can_edit and task.can_cancel %}
+                            <span class="text-muted">&mdash;</span>
                             {% endif %}
                         </td>
                         {% endif %}
@@ -118,7 +124,31 @@
             </table>
         </div>
     </div>
-
+    {% if can_change_task %}
+    <div class="modal fade" id="taskCancelModal" tabindex="-1" aria-labelledby="taskCancelModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" id="taskCancelForm">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="taskCancelModalLabel">取消任务</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>确定取消任务<strong id="taskCancelTitle"></strong>?</p>
+                        <label for="taskCancelReason" class="form-label">取消原因</label>
+                        <textarea name="reason" id="taskCancelReason" class="form-control" rows="3" required></textarea>
+                        <div id="taskCancelError" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">返回</button>
+                        <button type="submit" class="btn btn-danger">确认取消</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
     {% if page_str %}
     <div class="d-flex">
         <ul class="pagination mt-2 me-auto">{{ page_str }}</ul>
@@ -126,4 +156,73 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+{% block js %}
+<script>
+    document.addEventListener('DOMContentLoaded',function(){
+        const cancelModalElement=document.getElementById("taskCancelModal");
+
+        if (cancelModalElement){
+            const cancelModal=bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+            const cancelForm=document.getElementById("taskCancelForm");
+            const taskTitle=document.getElementById("taskCancelTitle");
+            const errorBox=document.getElementById("taskCancelError");
+            const submitButton=cancelForm?.querySelector('button[type="submit"]');
+
+            //点击某行任务的取消按钮，将任务名称和后端地址填入共用弹窗
+            document.querySelectorAll(".js-task-cancel").forEach((button)=>function(){
+                button.addEventListener("click",()=>{
+                    //清空表单
+                    cancelForm.reset();
+                    //添加取消表单的action url
+                    cancelForm.action=button.dateset.cancelUrl;
+                    //添加表单title内容
+                    taskTitle.textContent=button.dateset.taskTitle;
+                    
+                    //清空错误信息，隐藏错误说明
+                    errorBox.textContent="";
+                    errorBox.classList.add("d-none");
+                    //显示取消弹窗
+                    cancelModal.show();
+                });
+            });
+            
+            //异步提交原因；校验错误显示在弹窗中，成功后刷新当前列表
+             cancelForm.addEventListener("submit",async (event)=>{
+                //阻止系统默认行为，在表单中多用于提交数据后的重新加载的阻止
+                event.preventDefault();
+
+                errorBox.textContent="";
+                errorBox.classList.add("d-none");
+                submitButton.disabeld=true;
+                
+                fetch(cancelForm.action,{
+                    method:"POST",
+                    body:new FormData(cancelForm),
+                    headers:{
+                        "Accept":"application/json",
+                        "X-Requested-With":"XMLHttpResponse",
+                    },
+                    credentials:"same-origin"
+                })
+             }).then(async response =>{
+                const contentType=response.headers.get("content-type")||"";
+                const result=contentType.includes("application/json")?await response.json():{}
+                if (!response.ok || ! result.success){
+                    const fieldErrors=Object.values(result.errors||{}).flat().map((error)=>typeof error === "string"?error:error.message);
+                    errorBox.textContent=result.error || fieldErrors.join(";") || "取消失败，请刷新页面后重试";
+                    errorBox.classList.remove("d-none");
+                    return;
+                }
+                cancelModal.hide();
+                location.reload();
+             }).catch((error)=>{
+                errorBox.textContent="请求失败，请检查网络后重试";
+                errorBox.classList.remove("d-none");
+             })
+             submitButton.disabeld=false;
+        }
+    });
+
+</script>
 {% endblock %}
