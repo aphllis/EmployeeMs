@@ -97,18 +97,20 @@
                         </td>
 
                         {% if can_change_task %}
-                        <td>
+                        <td class="text-nowrap">
+                            <div class="d-inline-flex align-items-center justify-content-center gap-1">
                             {% if task.can_edit %}
                             <a href="{% url 'task_edit' task.id %}">编辑</a>
                             {% endif %}
                             {% if task.can_cancel %}
-                            <button type="button" class="btn btn-link link-danger text-decoration-none p-0 ms-2 js-task-cancel"
+                            <button type="button" class="btn btn-link link-danger text-decoration-none p-0 js-task-cancel"
                             data-cancel-url="{% url 'task_cancel' task_id=task.pk %}" data-task-title="{{ task.title }}">取消</button>
                             {% endif %}
 
                             {% if not task.can_edit and not task.can_cancel %}
                             <span class="text-muted">&mdash;</span>
-                            {% endif %}
+                            {% endif %}                       
+                            </div>
                         </td>
                         {% endif %}
                     </tr>

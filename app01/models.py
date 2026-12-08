@@ -588,7 +588,7 @@ class TaskProgressLog(models.Model):
     progress = models.PositiveSmallIntegerField(verbose_name="提交后的进度")
     note = models.TextField(verbose_name="进度说明")
     created_at = models.DateTimeField(auto_now_add=True)
-
+    
     class Meta:
         ordering = ["-created_at", "-id"]
 

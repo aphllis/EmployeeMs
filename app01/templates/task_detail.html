@@ -6,68 +6,116 @@
     {% include "includes/detail_header.html" with title=task.title status=task.status status_label=task.get_status_display back_url=detail_back_url|default:back_url back_label=detail_back_label|default:"返回任务列表" %}
 
     <div class="card mb-3">
-        <div class="card-header">任务信息</div>
-        <div class="card-body">
-            <p>
-                <strong>所属项目:</strong>
-                {% if task.project %}
-                <a href="{% url 'project_detail' project_id=task.project.pk %}">
-                    {{ task.project.project_code}} - {{ task.project.name }}
-                </a>
-                {% else %}
-                <span class="text-muted">未关联项目</span>
-                {% endif %}
-            </p>
-            {% if can_view_source_order %}
-            <p>
-                <strong>来源工单：</strong>
-                {% if task.source_order %}
-                <a href="{% url 'order_detail' order_id=task.source_order.pk %}">
-                    {{ task.source_order.oid }}
-                </a>
-                {% else %}
-                <span class="text-muted">未关联工单</span>
-                {% endif %}
-            </p>
+        <div class="card-header detail-header detail-section-title">
+            任务信息
+            {% if can_edit_task %}
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'task_edit' task.id %}">
+                编辑信息
+            </a>
             {% endif %}
-            <p><strong>优先级：</strong>{{ task.get_level_display }}</p>
-            <p><strong>执行员工：</strong>{{ task.executor.name }}</p>
-            <p><strong>状态：</strong>{{ task.get_status_display }}</p>
-            <p><strong>完成进度：</strong>{{ task.progress }}%</p>
-            <p><strong>截止日期：</strong>
-                {{ task.due_date|date:"Y-m-d"|default:"—" }}
-            </p>
-            <p><strong>任务说明：</strong></p>
-            <div>{{ task.detail|linebreaks }}</div>
         </div>
-    </div>
-
-    {% if can_update_progress %}
-    <div class="card mb-3">
-        <div class="card-header">提交进度</div>
         <div class="card-body">
-            <form method="post" action="{% url 'task_progress' task.id %}">
-                {% csrf_token %}
-
-                {% for field in progress_form %}
-                <div class="mb-3">
-                    <label class="form-label" for="{{ field.id_for_label }}">
-                        {{ field.label }}
-                    </label>
-                    {{ field }}
-                    {% for error in field.errors %}
-                    <div class="text-danger small">{{ error }}</div>
-                    {% endfor %}
+            <div class="row">
+                <div class="col-md-4">
+                    <p>
+                        <span class="detail-field-label">所属项目：</span>
+                        {% if task.project %}
+                        <a href="{% url 'project_detail' project_id=task.project.pk %}">
+                            <span class="detail-field-value">{{ task.project.project_code}} - {{ task.project.name }}</span>
+                        </a>
+                        {% else %}
+                        <span class="detail-field-value">未关联项目</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">来源工单：</span>
+                        {% if can_view_source_order %}
+                        {% if task.source_order %}
+                        <a href="{% url 'order_detail' order_id=task.source_order.pk %}">
+                            <span class="detail-field-value">{{ task.source_order.oid }}</span>
+                        </a>
+                        {% else %}
+                        <span class="detail-field-value">未关联工单</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="detail-field-value">暂无权限</span>
+                        {% endif %}
+                    </p>
+                    <p>
+                        <span class="detail-field-label">优先级：</span>
+                        <span class="detail-field-value">{{ task.get_level_display }}</span>
+                    </p>
                 </div>
-                {% endfor %}
-
-                <button class="btn btn-primary" type="submit">提交进度</button>
-            </form>
+                <div class="col-md-4">
+                    <p>
+                        <span class="detail-field-label">执行员工：</span>
+                        <span class="detail-field-value">{{ task.executor.name }}</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">状态：</span>
+                        <span class="detail-field-value">{{ task.get_status_display }}</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">完成进度：</span>
+                        <span class="detail-field-value">{{ task.progress }}%</span>
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <p>
+                        <span class="detail-field-label">截止日期：</span>
+                        <span class="detail-field-value">{{ task.due_date|date:"Y-m-d"|default:"—" }}</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white">
+            <h2 class="detail-section-title">任务说明</h2>
+            {% if task.detail %}
+            <div class="detail-field-value">{{ task.detail|linebreaks }}</div>
+            {% else %}
+            <div class="text-muted">尚未填写任务说明</div>
+            {% endif %}
         </div>
     </div>
-    {% endif %}
+    
     <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header detail-header">
+            <span>进度日志</span>
+            {% if can_update_progress %}
+            <button type="button" class="btn btn-sm btn-outline-primary" id="openProgressModal">登记进度</button>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="tabel table-bordered table-hover mb-0 text-center">
+                    <thead>
+                        <tr>
+                            <th>提交人</th>
+                            <th>状态</th>
+                            <th>完成进度</th>
+                            <th>进度说明</th>
+                            <th>记录时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.account.username }}</td>
+                            <td>{{ log.get_status_display }}</td>
+                            <td>{{ log.progress }}%</td>
+                            <td>{{ log.created_at|default:"Y-m-d H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">暂无进度记录</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header detail-header">
             <span>任务成果路径</span>
             {% if can_add_artifact %}
             <a class="btn btn-sm btn-primary" href="{% url 'task_artifact_add' task.id %}">
@@ -75,67 +123,91 @@
             </a>
             {% endif %}
         </div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered mb-0">
-                <thead>
-                    <tr>
-                        <th>成果名称</th>
-                        <th>类型</th>
-                        <th>共享盘路径</th>
-                        <th>登记人</th>
-                        <th>登记时间</th>
-                        <th>说明</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for artifact in artifacts %}
-                    <tr>
-                        <td>{{ artifact.display_name }}</td>
-                        <td>{{ artifact.get_resource_type_display }}</td>
-                        <td>
-                            <code>{{ artifact.display_path }}</code>
-                            <button type="button" class="btn btn-sm btn-text copy-path"
-                                data-path="{{ artifact.display_path }}" title="复制路径" aria-label="复制路径">
-                                <i class="bi bi-copy copy-path-icon"></i>
-                            </button>
-                        </td>
-                        <td>{{ artifact.submitted_by.username }}</td>
-                        <td>{{ artifact.created_at|date:"Y-m-d H:i" }}</td>
-                        <td>{{ artifact.note|default:"—" }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">
-                            暂无成果路径
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered text-center table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>成果名称</th>
+                            <th>类型</th>
+                            <th>共享盘路径</th>
+                            <th>登记人</th>
+                            <th>登记时间</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for artifact in artifacts %}
+                        <tr>
+                            <td>{{ artifact.display_name }}</td>
+                            <td>{{ artifact.get_resource_type_display }}</td>
+                            <td>
+                                <code>{{ artifact.display_path }}</code>
+                                <button type="button" class="btn btn-sm btn-text copy-path"
+                                    data-path="{{ artifact.display_path }}" title="复制路径" aria-label="复制路径">
+                                    <i class="bi bi-copy copy-path-icon"></i>
+                                </button>
+                            </td>
+                            <td>{{ artifact.submitted_by.username }}</td>
+                            <td>{{ artifact.created_at|date:"Y-m-d H:i" }}</td>
+                            <td>{{ artifact.note|default:"—" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">
+                                暂无成果路径
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-    <div class="card">
-        <div class="card-header">进度记录</div>
-        <ul class="list-group list-group-flush">
-            {% for log in logs %}
-            <li class="list-group-item">
-                <div>
-                    <strong>{{ log.account.username }}</strong>
-                    <span class="text-muted">
-                        {{ log.created_at|date:"Y-m-d H:i" }}
-                    </span>
-                </div>
-                <div>
-                    {{ log.get_status_display }}，完成度 {{ log.progress }}%
-                </div>
-                <div>{{ log.note|linebreaks }}</div>
-            </li>
-            {% empty %}
-            <li class="list-group-item text-muted">暂无进度记录</li>
-            {% endfor %}
-        </ul>
+    {% if can_update_progress %}
+    <div class="modal fade" id="progressModal" tabindex="-1" 
+    aria-labelledby="progressModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{% url 'task_progress' task.id %}" method="post" id="progressForm">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="progressModalLabel">登记进度</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="{{ progress_form.status.id_for_label }}" class="form-label">{{ progress_form.stauts.label }}</label>
+                            {{ progress_form.stauts }}
+                        </div>
+                        <div class="mb-3">
+                            <label for="progressRange" class="form-label">完成进度:
+                                <span id="progressValue">{{ task.progress }}%</span>
+                            </label>
+                            <input type="range" class="form-range" id="progressRange"
+                            min="0" max="100" step="1" value="{{ task.progress }}">
+                            <label class="form-label"
+                                for="{{ progress_form.progress.id_for_label }}">
+                                输入整数百分比:
+                            </label>
+                            {{ progress_form.progress }}
+                        </div>
+                        <div class="mb-3">
+                            <label for="{{ progress_form.note.id_for_label }}" class="form-label">{{ progress_form.note.label }}</label>
+                            {{ progress_form.note }}
+                        </div>
+                        <div id="progressError" class="alert alert-danger d-none" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存进度</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
+    {% endif %}
+    
 </div>
 {% endblock %}
 
@@ -163,6 +235,93 @@
                 }, 1500);
             } catch (error) {
                 alert("复制失败，请选中路径后手动复制。");
+            }
+        });
+    });
+
+    document.addEventListener("DOMContentLoaded",function(){
+        const modalElement=document.getElementById("progressModal");
+        if (!modalElement){return;}
+
+        const modal=bootstrap.Modal.getOrCreateInstance(modalElement);
+        const form=document.getElementById("progressForm");
+        if (!form){return;}
+        const openButton=document.getElementById("openProgressModal");
+        const range=document.getElementById("progressRange");
+        const numberInput=document.getElementById("{{ progress_form.progress.id_for_label }}");
+
+        const progressValue=document.getElementById("progressValue");
+        const errorBox=document.getElementById("progressError");
+        const submitButton=form.querySelector('button[type="submit"]');
+
+        function updateDisplayedProgress(value){
+            progressValue.textContent=`${value}%`;
+        }
+        //拖动滑块时，同步更新输入框
+        range.addEventListener("input",function(){
+            numberInput.value=range.value;
+            updateDisplayedProgress(range.value);
+        })
+        //输入框输入数值时，同步滑块
+        numberInput.addEventListener("input",function(){
+            if (numberInput.value===""){
+                return;
+            }
+            const value=Number(numberInput.value);
+            // 不把小数静默四舍五入；小数由整数输入框和服务端校验拒绝。
+            if (Number.isInteger(value)&& value>=0 && value<=100){
+                range.value=value;
+                updateDisplayedProgress(value);
+            }
+        })
+
+        openButton.addEventListener("click",function(){
+            form.reset();
+            // reset 后让滑块显示表单中的初始进度值。
+            range.value=numberInput.value||"0";
+            updateDisplayedProgress(range.value);
+
+            errorBox.textContent="";
+            errorBox.classList.add("d-none");
+            modal.show();
+        })
+
+        form.addEventListener("submit",async function(event){
+            event.preventDefault();
+
+            errorBox.textContent = "";
+            errorBox.classList.add("d-none");
+            submitButton.disabled = true;
+
+            try{
+                const response=await fetch(form.action,{
+                    method:"POST",
+                    body:new FormData(form),
+                    headers:{
+                        "Accept":"application/json",
+                        "X-Requested-With":"XMLHttpRequest",
+                    },
+                    credentials:"same-origin",
+                });
+
+                const contentType=response.headers.get("content-type")||"";
+                const result=contentType.includes("application/json")?await response.json():{
+                    success:false,error:"服务器返回了非JSON响应，请刷新页面后重试。"
+                };
+                if (!response.ok || !result.success){
+                    const fieldErrors=Object.value(result.errors||{}).flat().map((error)=>typeof error === "string" ?error:error.message);
+                    errorBox.textContent=result.error || fieldErrors.join("；")||"登记失败，请重试。";
+                    errorBox.classList.remove("d-none");
+                    return;
+                }
+                modal.hide();
+                //刷新任务当前状态和最新进度记录。
+                location.reload()
+            }catch(error){
+                errorBox.textContent="请求失败，请检查网络后重试。";
+                errorBox.classList.remove("d-none");
+            }finally{
+                submitButton.disabled=false;
             }
         });
     });

@@ -6,7 +6,7 @@
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <h1 class="detail-title">{{ title }}</h1>
-            <span class="badge {% if status == 'active' or status == 2 %} text-bg-success {% else %} text-bg-primary {% endif %} detail-status">
+            <span class="badge {% if status == 'active' or status == 'in_progress' or status == 2 %} text-bg-success {% else %} text-bg-secondary {% endif %} detail-status">
                 {{ status_label }}
             </span>
         </div>

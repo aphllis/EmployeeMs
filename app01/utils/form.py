@@ -425,7 +425,13 @@ class TaskProgressForm(BootstrapModelForm):
         ),
     )
 
-    progress = forms.IntegerField(label="完成进度(%)", min_value=0, max_value=100)
+    progress = forms.IntegerField(label="完成进度(%)", min_value=0, max_value=100,widget=forms.NumberInput(
+        attrs={
+            "min":"0",
+            "max":"100",
+            "step":"1",#只允许整数
+        }
+    ))
 
     class Meta:
         model = models.TaskProgressLog

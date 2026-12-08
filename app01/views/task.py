@@ -321,21 +321,29 @@ def task_detail(req, task_id):
 @require_POST
 @account_permission("app01.update_own_taskmanage")
 def task_progress(req, task_id):
-    """员工只更新自己被分配任务的状态和进度，并新增历史记录"""
+    """ajax请求员工只更新自己被分配任务的状态和进度，并新增历史记录"""
     account = get_current_account(req)
+    form = TaskProgressForm(data=req.POST)
+    form_is_valid = form.is_valid()
 
     # 即使账号有自助更新权限，也必须再次确认任务执行人是本人。
     task_queryset = models.TaskManage.objects.filter(executor_id=account.employee_id)
 
     # select_for_update提供排他锁，必须在事务中实现，常解决高并发下的竟态
     with transaction.atomic():
-        task = get_object_or_404(
-            task_queryset.select_for_update(),
-            pk=task_id,
-        )
-        form = TaskProgressForm(data=req.POST)
-
-        if form.is_valid():
+        task = task_queryset.select_for_update().filter(pk=task_id).first()
+        if task is None:
+            return JsonResponse(
+                {"success": False, "error": "任务不存在或无权限更新"}, status=404
+            )
+        if task.status in (
+            models.TaskManage.STATUS_COMPLETED,
+            models.TaskManage.STATUS_CANCELLED,
+        ):
+            return JsonResponse(
+                {"success": False, "error": "该任务已结束,不能更新进度"}, status=409
+            )
+        if form_is_valid:
             log = form.save(commit=False)
             log.task = task
             log.account = account
@@ -346,26 +354,15 @@ def task_progress(req, task_id):
             task.save(update_fields=["status", "progress", "updated_at"])
             log.save()
 
-            return redirect("task_detail", task_id=task.pk)
-
     # 校验失败时重新显示错误，不写入任务或日志。
-    task = get_object_or_404(
-        models.TaskManage.objects.select_related(
-            "executor",
-            "executor__department",
-            "created_by",
-        ),
-        pk=task_id,
-    )
-    return render(
-        req,
-        "task_detail.html",
-        _task_detail_context(
-            account,
-            task,
-            progress_form=form,
-        ),
-        status=400,
+    if not form_is_valid:
+        errors = {
+            field: [str(error) for error in error_list]
+            for field, error_list in form.errors.items()
+        }
+        return JsonResponse({"success": False, "errors": errors}, status=400)
+    return JsonResponse(
+        {"success": True, "message": "进度已登记", "task_id": task.pk},
     )
 
 
@@ -380,11 +377,7 @@ def task_cancel(request, task_id):
     form_is_valid = form.is_valid()
 
     with transaction.atomic():
-        task=(
-            models.TaskManage.objects.select_for_update()
-            .filter(pk=task_id)
-            .first()
-        )
+        task = models.TaskManage.objects.select_for_update().filter(pk=task_id).first()
         if task is None:
             return JsonResponse({"success": False, "error": "任务不存在"}, status=404)
         if task.status in (
@@ -412,8 +405,5 @@ def task_cancel(request, task_id):
             field: [str(error) for error in error_list]
             for field, error_list in form.errors.items()
         }
-        return JsonResponse(
-            {"success":False,"errors":errors},
-            status=400
-        )
-    return JsonResponse({"success":True,"message":"任务已取消","task_id":task.pk})
+        return JsonResponse({"success": False, "errors": errors}, status=400)
+    return JsonResponse({"success": True, "message": "任务已取消", "task_id": task.pk})
