@@ -796,7 +796,6 @@ class ProfileInfo(models.Model):
         verbose_name="所属部门",
     )
     position = models.CharField(verbose_name="职位", max_length=32, blank=True)
-    # avatar = models.CharField(verbose_name="头像", max_length=128, blank=True)
     avatar = models.ImageField(
         verbose_name="头像", upload_to="avatars/", max_length=255, blank=True
     )
@@ -808,7 +807,28 @@ class ProfileInfo(models.Model):
     )
     email = models.CharField(verbose_name="邮箱", max_length=64, null=True, blank=True)
 
-    
+class ProfileTag(models.Model):
+    """员工个人主页自定义标签"""
+    profile_info=models.ForeignKey(
+        ProfileInfo,
+        on_delete=models.CASCADE,
+        related_name="tags",
+        verbose_name="所属个人资料",
+    )
+    name=models.CharField(verbose_name="标签名称",max_length=20)
+    created_at=models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering=["id"]
+        constraints=[
+            #同一员工不能重复同名标签
+            models.UniqueConstraint(
+                fields=["profile_info","name"],
+                name="uniq_profile_tag_name",
+            )
+        ]
+    def __str__(self):
+        return self.name
 
 
 class Account(models.Model):
@@ -868,3 +888,5 @@ class Account(models.Model):
 
     def __str__(self):
         return self.username
+
+

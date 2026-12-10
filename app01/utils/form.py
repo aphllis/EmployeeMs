@@ -601,6 +601,50 @@ class ProfileInfoForm(BootstrapModelForm):
         fields = ["nickname", "signature","introduction"]
         labels={"signature":"个性签名"}
 
+class ProfileCardUpdateForm(BootstrapForm):
+    """左侧个人名片局部编辑表单"""
+    field_name=forms.CharField(
+        choices=(
+            ("signature","个性签名"),
+            ("introduction","个人简介")
+        )
+    )
+    value=forms.CharField(
+        label="内容",
+        required=True,
+        max_length=500,
+        widget=forms.Textarea(attrs={'rows':4}),
+    )
+    def clean(self):
+        cleaned_data=super().clean()
+        field_name=cleaned_data.get("field_name")
+        value=cleaned_data.get("value","")
+        # 个性签名模型字段最多128字，简介最多500字
+        max_lengths={
+            "signature":128,
+            "introduction":500
+        }
+        max_length=max_lengths.get(field_name)
+        if max_length and len(value)>max_length:
+            self.add_error("value",f"该内容最多填写{max_length}个字符")
+        return cleaned_data
+
+class ProfileTagForm(BootstrapForm):
+    """个人主页标签"""
+    name=forms.CharField(
+        label="标签名称",
+        max_length=20,
+        string=True
+    )
+class AvatarUploadForm(BootstrapForm):
+    avatar = forms.ImageField(label="头像",widget=forms.FileInput(attrs={'accept':"image/*"})),
+
+    def clean_avatar(self):
+        avatar=self.cleaned_data["avatar"]
+        if avatar.size>5*1024*1024:
+            raise ValidationError("头像不能超过 5MB")
+        return avatar
+
 class AccountModelForm(BootstrapModelForm):
     confirm_password = forms.CharField(
         label="确认密码",
@@ -719,8 +763,7 @@ class AccountRoleForm(forms.ModelForm):
         return account
 
 
-class AvatarUploadForm(BootstrapForm):
-    avatar = forms.ImageField(label="头像")
+
 
 
 class EmployeeCreateForm(EmployeeModelForm):

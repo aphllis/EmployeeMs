@@ -1,9 +1,11 @@
 from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.hashers import make_password
 from django.views.decorators.http import require_POST
 from django.db.models import Q
+from django.db import transaction
+from django.urls import reverse
 
 from app01 import models
 from app01.utils.permission import get_current_account
@@ -11,8 +13,26 @@ from app01.utils.project_access import visible_projects_for
 from app01.utils.form import (
     ProfileInfoForm,
     AccountChangePasswordForm,
+    ProfileCardUpdateForm,
+    ProfileTagForm,
     AvatarUploadForm,
 )
+
+
+def _default_profile_nickname(account):
+    base = account.username
+    nickname = base
+    suffix = 1
+    while models.ProfileInfo.objects.filter(nickname=nickname).exists():
+        nickname = f"{base}-{suffix}"
+        suffix += 1
+    return nickname
+
+
+def _get_or_create_profile_info(account):
+    return models.ProfileInfo.objects.get_or_create(
+        account=account, defaults={"nickname": _default_profile_nickname(account)}
+    )
 
 
 def profile(req):
@@ -20,16 +40,11 @@ def profile(req):
     if not current_account or not current_account.is_active:
         req.session.flush()
         return redirect("/login/")
-    active_tab=req.GET.get("tab","articles")
-    if active_tab not in {"articles","projects","settings"}:
-        active_tab="articles"
+    active_tab = req.GET.get("tab", "articles")
+    if active_tab not in {"articles", "projects", "settings"}:
+        active_tab = "articles"
 
-    profile_info, _ = models.ProfileInfo.objects.get_or_create(
-        account=current_account,
-        defaults={
-            "nickname": _default_profile_nickname(current_account),
-        },
-    )
+    profile_info, _ = _get_or_create_profile_info(current_account)
     # 默认空结果，避免进入其他标签时额外查询项目。
     projects = models.Project.objects.none()
 
@@ -39,9 +54,7 @@ def profile(req):
         involvement = Q(manager=current_account)
 
         if current_account.employee_id:
-            involvement |= Q(
-                tasks__executor_id=current_account.employee_id
-            )
+            involvement |= Q(tasks__executor_id=current_account.employee_id)
 
         projects = (
             visible_projects_for(current_account)
@@ -69,17 +82,21 @@ def profile(req):
         "avatar_form": AvatarUploadForm(),
         "active_tab": active_tab,
         "projects": projects,
+        "profiel_tags": profile_info.tags.all(),
+        "tag_form": ProfileTagForm(),
     }
     return render(req, "profile.html", content)
 
 
-# ajax接口
+
 @require_POST
 def change_password(req):
     current_account = get_current_account(req)
     if not current_account or not current_account.is_active:
         req.session.flush()
-        return JsonResponse({"success": False, "error": "账号不存在"}, status=403)
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"}, status=403
+        )
     form = AccountChangePasswordForm(data=req.POST, current_account=current_account)
     if form.is_valid():
         current_account.password = make_password(form.cleaned_data["new_password"])
@@ -91,14 +108,41 @@ def change_password(req):
     return JsonResponse({"success": False, "errors": ";".join(errors)}, status=400)
 
 
-def _default_profile_nickname(account):
-    base = account.username
-    nickname = base
-    suffix = 1
-    while models.ProfileInfo.objects.filter(nickname=nickname).exists():
-        nickname = f"{base}-{suffix}"
-        suffix += 1
-    return nickname
+
+@require_POST
+def profile_card_update(req):
+    """保存个人名片中的签名或个人简介"""
+    account = get_current_account(req)
+    if not account or not account.is_active:
+        req.session.flush()
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"},
+            status=403,
+        )
+    profile_info, _ = _get_or_create_profile_info(account)
+    form = ProfileCardUpdateForm(data=req.POST)
+
+    if not form.is_valid():
+        errors = {
+            field: [str(error) for error in field_errors]
+            for field, field_errors in form.errors.items()
+        }
+        return JsonResponse({"success": False, "errors": errors}, status=400)
+
+    field_name = form.cleaned_data["field_name"]
+    value = form.cleaned_data["value"]
+
+    # 因为不是modelform，所以需要手动给字段赋值
+    setattr(profile_info, field_name, value)
+    # model级的保存
+    profile_info.save(update_fields=[field_name])
+    return JsonResponse(
+        {
+            "success": True,
+            "field_name": field_name,
+            "value": value,
+        }
+    )
 
 
 @require_POST
@@ -106,20 +150,23 @@ def change_avatar(req):
     account = get_current_account(req)
     if not account or not account.is_active:
         req.session.flush()
-        return redirect("/login/")
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"},
+            status=403,
+        )
 
-    profile_info, _ = models.ProfileInfo.objects.get_or_create(
-        account=account,
-        defaults={
-            "nickname": _default_profile_nickname(account),
-        },
-    )
-
+    profile_info, _ = _get_or_create_profile_info(account)
     form = AvatarUploadForm(data=req.POST, files=req.FILES)
-    if not form.is_valid():
-        messages.error(req, "头像必须是有效文件")
-        return redirect("/profile/?tab=settings")
 
+    if not form.is_valid():
+        errors = {
+            field: {str(error) for error in field_errors}
+            for field, field_errors in form.errors.items()
+        }
+        return JsonResponse(
+            {"success": False, "errors": errors},
+            status=400,
+        )
     old_avatar_name = profile_info.avatar.name if profile_info.avatar else None
 
     # 保存新头像路径
@@ -131,5 +178,86 @@ def change_avatar(req):
     # storage.delete() 只删除旧文件，不会改动数据库中刚保存的新头像路径。
     if old_avatar_name and old_avatar_name != new_avatar_name:
         profile_info.avatar.storage.delete(old_avatar_name)
-    messages.success(req, "头像已更新")
-    return redirect("/profile/?tab=settings")
+
+    return JsonResponse(
+        {
+            "success": True,
+            "avatar_url": profile_info.avatar.url,
+            "message": "头像更新成功",
+        }
+    )
+
+
+@require_POST
+def profile_tag_add(req):
+    """给当前账号的个人名片新增标签"""
+    account = get_current_account(req)
+    if not account or not account.is_active:
+        req.session.flush()
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"},
+            status=403,
+        )
+
+    form = ProfileTagForm(data=req.POST)
+    if not form.is_valid():
+        errors = {
+            field: [str(error) for error in field_errors]
+            for field, field_errors in form.errors.items()
+        }
+        return JsonResponse(
+            {
+                "success": False,
+                "errors": errors,
+            },
+            status=400,
+        )
+
+    profile_info, _ = _get_or_create_profile_info(account)
+    name = form.cleaned_data["name"]
+
+    with transaction.atomic():
+        # 锁住个人资料行，避免两个并发请求同时突破标签数量上限。
+        profile_info = models.ProfileInfo.objects.select_for_update().get(
+            pk=profile_info.pk
+        )
+        if profile_info.tags.count() >= 10:
+            return JsonResponse({"success": False, "error": "最多添加10个标签"})
+        tag, created = models.ProfileInfo.objects.get_or_create(
+            profile_info=profile_info, name=name
+        )
+        if not created:
+            return JsonResponse(
+                {"success": False, "error": "该标签已经存在"},
+                status=400,
+            )
+    return JsonResponse(
+        {
+            "success": True,
+            "tag": {
+                "id": tag.pk,
+                "name": tag.name,
+                "delete_url": reverse("profile_tag_delete", kwargs={"tag_id": tag.pk}),
+            },
+            "tag_count": profile_info.tags.count(),
+            "max_tags": 10,
+        }
+    )
+
+@require_POST
+def profile_tag_delete(req,tag_id):
+    """只允许删除当前账号个人名片下的标签"""
+    account=get_current_account(req)
+    if not account or not account.is_active:
+        req.session.flush()
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"},
+            status=403,
+        )
+    tag=get_object_or_404(
+        models.ProfileTag,
+        pk=tag_id,
+        profile_info__account=account
+    )
+    tag.delete()
+    return JsonResponse({"success":True})

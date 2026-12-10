@@ -4,21 +4,73 @@
 <div class="container-fluid page-shell py-4">
     <div class="row g-4">
         <aside class="col-12 col-lg-3">
-            <div class="card">
+            <div class="card profile-card">
                 <div class="card-body text-center">
-                    {% if profile_info.avatar %}
-                    <img src="{{ profile_info.avatar.url }}" alt="个人头像"
-                    class="rounded-circle mb-3" style="width: 120px;height: 120px;object-fit: cover;">
-                {% else %}
-                <i class="bi bi-person-circle display-1 text-secondary"></i>
-                {% endif %}
-                <h2 class="h5 mb-1">{{ profile_info.nickname }}</h2>
-                <p class="text-muted mb-2">
-                    {{ employee.department.title|default:"未设置职位" }}
-                    ·
-                    {{ employee.position.name|default:"未设置职位" }}
-                </p>
-                <p class="mb-0">{{ profile_info.signature|default:""}}</p>
+                    <button 
+                        type="button"
+                        class="profile-avatar-button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#avatarModal"
+                        aria-label="点击更换头像"
+                    >
+                        <img
+                            id="profile-avatar-image"
+                            class="profile-avatar-image {% if not profile_info.avatar %}d-none{% endif %}" 
+                            {% if profile_info.avatar %} src="{% profile_info.avatar.url %}" {% endif %}
+                            alt="个人头像">
+                        <i id="profile-avatar-placeholder" class="bi bi-person-circle profile-avatar-placeholder
+                        {% if profile_info.avatar %}d-none"></i>
+                        <span class="profile-avatar-hint">
+                            {% if profile_info.avatar %}点击更换头像{% else %}点击添加头像
+                        </span>
+                    </button>
+                    <h2 class="h5 mt-3 mb-1">{{ profile_info.nickname }}</h2>
+                    <p class="text-muted mb-3">
+                        {{ employee.department.title|default:"未分配部门" }}
+                        ·
+                        {{ employee.position.name|default:"未设置职位" }}
+                    </p>
+                    
+                    <div class="profile-card-editable text-start mb-3" data-profile-edit="signature"
+                        data-current-value="{{ profile_info.signature }}" tabindex="0" role="button" title="双击修改个性签名">
+                        <div class="small text-muted">个性签名</div>
+                        <div data-profile-value="signature" data-empty-text="双击添加个性签名">{{ profile_info.signature|default:"双击添加个性签名" }}</div>
+                    </div>
+                    
+                    <div class="profile-card-editable text-start mb-3" data-profile-edit="introduction"
+                        data-current-value="{{ profile_info.introduction }}" tabindex="0" role="button" title="双击修改个人简介">
+                        <div class="small text-muted">个人简介</div>
+                        <div data-profile-value="introduction" data-empty-text="双击添加个人简介">{{
+                            profile_info.introduction|default:"双击添加个人简介"|linebreaksbr }}</div>
+                    </div>
+                    
+                    <div class="text-start border-top pt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-muted">个人标签</span>
+                            <button type="button" id="open-tag-modal" class="btn btn-sm btn-outline-primary" {% if profile_tags|length>= 10
+                                %}disabled{% endif %}
+                                aria-label="添加标签"
+                                >
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    
+                        <div id="profile-tags" class="profile-tags">
+                            {% for tag in profile_tags %}
+                            <span class="profile-tag" data-profile-tag="{{ tag.pk }}">
+                                <span>{{ tag.name }}</span>
+                                <button type="button" class="profile-tag-delete"
+                                    data-delete-url="{% url 'profile_tag_delete' tag_id=tag.pk %}" aria-label="删除标签 {{ tag.name }}">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </span>
+                            {% empty %}
+                            <span id="profile-tags-empty" class="small text-muted">
+                                暂无标签
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
             </div>
         </aside>
@@ -81,79 +133,54 @@
                     </div>
                     {% elif active_tab == "settings" %}
                     <div class="card">
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-3 text-center">
-                                    {% if profile_info.avatar %}
-                                    <img src="{{ profile_info.avatar.url }}" alt="个人头像" class="rounded-circle"
-                                        style="width: 120px;height: 120px;object-fit: cover;">
-                                    {% else %}
-                                    <i class="bi bi-person-circle"></i>
-                                    {% endif %}
-                                    <form method="post" enctype="multipart/form-data" action="{% url 'profile_avator' %}">
-                                        {% csrf_token %}
-                                        {{ avatar_form.avatar }}
-                                        {{ avatar_form.avatar.errors }}
-                                        <button class="btn btn-primary btn-sm" type="submit">
-                                            上传或替换头像
-                                        </button>
-                                        {% if messages %}
-                                        {% for message in messages %}
-                                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-                                        {% endfor %}
-                                        {% endif %}
-                                    </form>
+                        <div class="card-body">   
+                            <form method="post" action="{% url 'profile' %}?tab=settings">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">昵称</label>
+                                    {{ form.nickname }}
+                                    {% for error in form.nickname.errors %}
+                                    <div class="text-danger">
+                                        {{error}}
+                                    </div>
+                                    {% endfor %}
                                 </div>
-                                <div class="col-md-9">
-                                    <form method="post" action="{% url 'profile' %}?tab=settings">
-                                        {% csrf_token %}
-                                        <div class="mb-3">
-                                            <label class="form-label">昵称</label>
-                                            {{ form.nickname }}
-                                            {% for error in form.nickname.errors %}
-                                            <div class="text-danger">
-                                                {{error}}
-                                            </div>
-                                            {% endfor %}
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">账号名</label>
-                                            <input type="text" class="form-control" value="{{current_account.username}}" disabled>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">所属部门</label>
-                                            <input type="text" class="form-control"
-                                                value="{{employee.department.title|default:'未分配'}}" disabled>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">职位</label>
-                                            <input type="text" class="form-control" value="{{employee.position|default:'未设置'}}"
-                                                disabled>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">个性签名</label>
-                                            {{ form.signature }}
-                                            {% for error in form.signature.errors %}
-                                            <div class="text-danger">
-                                                {{ error }}
-                                            </div>
-                                            {% endfor %}
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label" for="{{ form.introduction.id_for_label }}">
-                                                个人简介
-                                            </label>
-                                            {{ form.introduction }}
-                                            {% for error in form.introduction.errors %}
-                                                <div class="text-danger">{{ error }}</div>
-                                            {% endfor %}
-                                        </div>
-                                        <button type="submit" class="btn btn-primary">保存修改</button>
-                                    </form>
+                                <div class="mb-3">
+                                    <label class="form-label">账号名</label>
+                                    <input type="text" class="form-control" value="{{current_account.username}}" disabled>
                                 </div>
-                            </div>
+                                <div class="mb-3">
+                                    <label class="form-label">所属部门</label>
+                                    <input type="text" class="form-control"
+                                        value="{{employee.department.title|default:'未分配'}}" disabled>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">职位</label>
+                                    <input type="text" class="form-control" value="{{employee.position|default:'未设置'}}"
+                                        disabled>
+                                </div>
+                                <div class="mb-3" data-settings-field="signature">
+                                    <label class="form-label" >个性签名</label>
+                                    {{ form.signature }}
+                                    {% for error in form.signature.errors %}
+                                    <div class="text-danger">
+                                        {{ error }}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <div class="mb-3" data-settings-field="introduction">
+                                    <label class="form-label" for="{{ form.introduction.id_for_label }}">
+                                        个人简介
+                                    </label>
+                                    {{ form.introduction }}
+                                    {% for error in form.introduction.errors %}
+                                        <div class="text-danger">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                                <button type="submit" class="btn btn-primary">保存修改</button>
+                            </form>
                             <hr>
-                            <div class="d-flex justify-content-between align-items-centerr">
+                            <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <h6 class="mb-1">账号安全</h6>
                                     <span class="text-muted">
@@ -203,44 +230,348 @@
             </div>
         </div>
     </div>
+    <div class="modal fade" id="avatarModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="avatar-upload-form" method="post" enctype="multipart/form-data"
+                    action="{% url 'profile_avatar' %}">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5">更换头像</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{ avatar_form.avatar }}
+                        <div id="avatar-upload-error" class="text-danger mt-2"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">上传头像</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            取消
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="profile-card-edit-modal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="profile-card-edit-form" method="post" action="{% url 'profile_card_update' %}">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="profile-card-edit-title">编辑个人资料</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="field_name" id="profile-card-field">
+                        <textarea class="form-control" name="value" id="profile-card-value" rows="4"
+                            maxlength="500"></textarea>
+                        <div id="profile-card-edit-error" class="text-danger mt-2"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            取消
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="profile-tag-modal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="profile-tag-form" method="post" action="{% url 'profile_tag_add' %}">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5">添加个人标签</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        {{ tag_form.name }}
+                        <div id="profile-tag-error" class="text-danger mt-2"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary">添加</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            取消
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 {% block js %}
 <script>
-    document.getElementById("open-password-modal")
-        ?.addEventListener("click", function () {
-            document.getElementById("password-form").reset();
-            document.getElementById("password-error").textContent = "";
+    document.addEventListener("DOMContentLoaded", function () {
+        const csrfToken = document.querySelector(
+            '#profile-tag-form input[name="csrfmiddlewaretoken"]'
+        )?.value;
 
-            const modal = new bootstrap.Modal(
-                document.getElementById("passwordModal")
-            );
-            modal.show();
-        });
+        async function readJson(response) {
+            const type = response.headers.get("content-type") || "";
+            if (type.includes("application/json")) {
+                return await response.json();
+            }
+            return { success: false, error: "服务器返回了非 JSON 响应" };
+        }
 
-    //发送ajax
-    document.getElementById("confirm-password")
-        .addEventListener("click", function () {
-            const form = document.getElementById("password-form");
-            const formData = new FormData(form);
+        function getErrorMessage(data) {
+            if (data.error) return data.error;
+            return Object.values(data.errors || {})
+                .flat()
+                .join("；") || "操作失败，请稍后重试";
+        }
 
-            fetch("/profile/password/", {
-                method: "POST",
-                body: formData
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (!data.success) {
-                        document.getElementById("password-error")
-                            .textContent = data.errors || data.error || "密码修改失败";
-                        return;
-                    }
-                    alert("密码修改成功");
-                    const modalElement = document.getElementById("passwordModal");
-                    const modal = bootstrap.Modal.getInstance(modalElement);
-                    modal.hide();
-                    form.reset();
+        // 左侧头像点击后在弹窗中提交文件。
+        const avatarForm = document.getElementById("avatar-upload-form");
+        avatarForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const errorBox = document.getElementById("avatar-upload-error");
+            const button = avatarForm.querySelector('button[type="submit"]');
+            errorBox.textContent = "";
+            button.disabled = true;
+
+            try {
+                const response = await fetch(avatarForm.action, {
+                    method: "POST",
+                    body: new FormData(avatarForm),
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    credentials: "same-origin",
                 });
+                const data = await readJson(response);
+
+                if (!response.ok || !data.success) {
+                    throw new Error(getErrorMessage(data));
+                }
+
+                const image = document.getElementById("profile-avatar-image");
+                const placeholder = document.getElementById("profile-avatar-placeholder");
+                image.src = data.avatar_url;
+                image.classList.remove("d-none");
+                placeholder.classList.add("d-none");
+
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById("avatarModal")
+                ).hide();
+
+                // 同步更新个人设置表单中的文件输入状态。
+                avatarForm.reset();
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
         });
+
+        // 双击签名或简介打开同一个编辑弹窗。
+        const editModal = bootstrap.Modal.getOrCreateInstance(
+            document.getElementById("profile-card-edit-modal")
+        );
+        const editForm = document.getElementById("profile-card-edit-form");
+
+        document.querySelectorAll("[data-profile-edit]").forEach(function (element) {
+            element.addEventListener("dblclick", function () {
+                const field = element.dataset.profileEdit;
+                const value = element.dataset.currentValue || "";
+                const title = field === "signature" ? "编辑个性签名" : "编辑个人简介";
+
+                document.getElementById("profile-card-edit-title").textContent = title;
+                document.getElementById("profile-card-field").value = field;
+                document.getElementById("profile-card-value").value = value;
+                document.getElementById("profile-card-edit-error").textContent = "";
+                editModal.show();
+            });
+        });
+
+        editForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const button = editForm.querySelector('button[type="submit"]');
+            const errorBox = document.getElementById("profile-card-edit-error");
+            button.disabled = true;
+            errorBox.textContent = "";
+
+            try {
+                const response = await fetch(editForm.action, {
+                    method: "POST",
+                    body: new FormData(editForm),
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    credentials: "same-origin",
+                });
+                const data = await readJson(response);
+
+                if (!response.ok || !data.success) {
+                    throw new Error(getErrorMessage(data));
+                }
+
+                const field = data.field_name;
+                const editor = document.querySelector(
+                    `[data-profile-edit="${field}"]`
+                );
+                const display = document.querySelector(
+                    `[data-profile-value="${field}"]`
+                );
+
+                editor.dataset.currentValue = data.value;
+                display.textContent = data.value || display.dataset.emptyText;
+
+                const settingsField = document.querySelector(
+                    `[data-settings-field="${field}"]`
+                );
+                const settingsInput = settingsField?.querySelector("input, textarea");
+                if (settingsInput) settingsInput.value = data.value;
+
+                editModal.hide();
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        // 加号打开标签弹窗；新增成功后使用 textContent 创建标签，避免把用户输入当 HTML。
+        const tagModal = bootstrap.Modal.getOrCreateInstance(
+            document.getElementById("profile-tag-modal")
+        );
+        const tagForm = document.getElementById("profile-tag-form");
+        const tagList = document.getElementById("profile-tags");
+        const tagButton = document.getElementById("open-tag-modal");
+
+        tagButton.addEventListener("click", function () {
+            tagForm.reset();
+            document.getElementById("profile-tag-error").textContent = "";
+            tagModal.show();
+        });
+
+        function createTagElement(tag) {
+            const chip = document.createElement("span");
+            chip.className = "profile-tag";
+            chip.dataset.profileTag = tag.id;
+
+            const label = document.createElement("span");
+            label.textContent = tag.name;
+
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "profile-tag-delete";
+            removeButton.dataset.deleteUrl = tag.delete_url;
+            removeButton.setAttribute("aria-label", `删除标签 ${tag.name}`);
+            removeButton.innerHTML = '<i class="bi bi-x"></i>';
+
+            chip.append(label, removeButton);
+            return chip;
+        }
+
+        tagForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const errorBox = document.getElementById("profile-tag-error");
+            const button = tagForm.querySelector('button[type="submit"]');
+            button.disabled = true;
+            errorBox.textContent = "";
+
+            try {
+                const response = await fetch(tagForm.action, {
+                    method: "POST",
+                    body: new FormData(tagForm),
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    credentials: "same-origin",
+                });
+                const data = await readJson(response);
+
+                if (!response.ok || !data.success) {
+                    throw new Error(getErrorMessage(data));
+                }
+
+                document.getElementById("profile-tags-empty")?.remove();
+                tagList.append(createTagElement(data.tag));
+                tagButton.disabled = data.tag_count >= data.max_tags;
+                tagModal.hide();
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        tagList.addEventListener("click", async function (event) {
+            const button = event.target.closest(".profile-tag-delete");
+            if (!button) return;
+
+            button.disabled = true;
+            try {
+                const response = await fetch(button.dataset.deleteUrl, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken,
+                    },
+                    credentials: "same-origin",
+                });
+                const data = await readJson(response);
+
+                if (!response.ok || !data.success) {
+                    throw new Error(getErrorMessage(data));
+                }
+
+                button.closest("[data-profile-tag]").remove();
+                tagButton.disabled = false;
+            } catch (error) {
+                button.disabled = false;
+                window.alert(error.message);
+            }
+        });
+        document.getElementById("open-password-modal")
+            ?.addEventListener("click", function () {
+                document.getElementById("password-form").reset();
+                document.getElementById("password-error").textContent = "";
+
+                const modal = new bootstrap.Modal(
+                    document.getElementById("passwordModal")
+                );
+                modal.show();
+            });
+
+        //发送ajax
+        document.getElementById("confirm-password")
+            .addEventListener("click", function () {
+                const form = document.getElementById("password-form");
+                const formData = new FormData(form);
+
+                fetch("/profile/password/", {
+                    method: "POST",
+                    body: formData
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (!data.success) {
+                            document.getElementById("password-error")
+                                .textContent = data.errors || data.error || "密码修改失败";
+                            return;
+                        }
+                        alert("密码修改成功");
+                        const modalElement = document.getElementById("passwordModal");
+                        const modal = bootstrap.Modal.getInstance(modalElement);
+                        modal.hide();
+                        form.reset();
+                    });
+            });
+    });
+
 </script>
 {% endblock %}
