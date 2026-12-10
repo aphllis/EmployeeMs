@@ -1,3 +1,4 @@
+-- Active: 1784712083215@@127.0.0.1@3306
 {% extends "layout.html" %}
 
 {% block content %}
@@ -25,6 +26,7 @@
                         </a>
                         {% else %}
                         <span class="detail-field-value">未关联项目</span>
+                        {% endif %}
                     </p>
                     <p>
                         <span class="detail-field-label">来源工单：</span>
@@ -86,7 +88,7 @@
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="tabel table-bordered table-hover mb-0 text-center">
+                <table class="table table-bordered table-hover mb-0 text-center">
                     <thead>
                         <tr>
                             <th>提交人</th>
@@ -102,7 +104,8 @@
                             <td>{{ log.account.username }}</td>
                             <td>{{ log.get_status_display }}</td>
                             <td>{{ log.progress }}%</td>
-                            <td>{{ log.created_at|default:"Y-m-d H:i" }}</td>
+                            <td>{{ log.note|linebreaksbr }}</td>
+                            <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
                         </tr>
                         {% empty %}
                         <tr>
@@ -116,10 +119,10 @@
     </div>
     <div class="card mb-3">
         <div class="card-header detail-header">
-            <span>任务成果路径</span>
+            <span>任务成果</span>
             {% if can_add_artifact %}
-            <a class="btn btn-sm btn-primary" href="{% url 'task_artifact_add' task.id %}">
-                登记成果路径
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'task_artifact_add' task.id %}">
+                登记成果
             </a>
             {% endif %}
         </div>
@@ -177,12 +180,12 @@
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="{{ progress_form.status.id_for_label }}" class="form-label">{{ progress_form.stauts.label }}</label>
-                            {{ progress_form.stauts }}
+                            <label for="{{ progress_form.status.id_for_label }}" class="form-label">{{ progress_form.status.label }}</label>
+                            {{ progress_form.status }}
                         </div>
                         <div class="mb-3">
                             <label for="progressRange" class="form-label">完成进度:
-                                <span id="progressValue">{{ task.progress }}%</span>
+                                <span id="progressValue" >{{ task.progress }}%</span>
                             </label>
                             <input type="range" class="form-range" id="progressRange"
                             min="0" max="100" step="1" value="{{ task.progress }}">
@@ -199,7 +202,7 @@
                         <div id="progressError" class="alert alert-danger d-none" role="alert"></div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
                         <button type="submit" class="btn btn-primary">保存进度</button>
                     </div>
                 </form>
@@ -207,7 +210,6 @@
         </div>
     </div>
     {% endif %}
-    
 </div>
 {% endblock %}
 
@@ -309,7 +311,7 @@
                     success:false,error:"服务器返回了非JSON响应，请刷新页面后重试。"
                 };
                 if (!response.ok || !result.success){
-                    const fieldErrors=Object.value(result.errors||{}).flat().map((error)=>typeof error === "string" ?error:error.message);
+                    const fieldErrors=Object.values(result.errors||{}).flat().map((error)=>typeof error === "string" ?error:error.message);
                     errorBox.textContent=result.error || fieldErrors.join("；")||"登记失败，请重试。";
                     errorBox.classList.remove("d-none");
                     return;

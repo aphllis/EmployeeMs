@@ -3,9 +3,11 @@ from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.contrib.auth.hashers import make_password
 from django.views.decorators.http import require_POST
+from django.db.models import Q
 
 from app01 import models
 from app01.utils.permission import get_current_account
+from app01.utils.project_access import visible_projects_for
 from app01.utils.form import (
     ProfileInfoForm,
     AccountChangePasswordForm,
@@ -18,13 +20,36 @@ def profile(req):
     if not current_account or not current_account.is_active:
         req.session.flush()
         return redirect("/login/")
+    active_tab=req.GET.get("tab","articles")
+    if active_tab not in {"articles","projects","settings"}:
+        active_tab="articles"
+
     profile_info, _ = models.ProfileInfo.objects.get_or_create(
         account=current_account,
         defaults={
             "nickname": _default_profile_nickname(current_account),
         },
     )
+    # 默认空结果，避免进入其他标签时额外查询项目。
+    projects = models.Project.objects.none()
 
+    if active_tab == "projects":
+        # 个人主页只展示本人作为项目负责人的项目，
+        # 或本人作为执行员工参与任务所属的项目。
+        involvement = Q(manager=current_account)
+
+        if current_account.employee_id:
+            involvement |= Q(
+                tasks__executor_id=current_account.employee_id
+            )
+
+        projects = (
+            visible_projects_for(current_account)
+            .filter(involvement)
+            .select_related("manager")
+            .distinct()
+            .order_by("-updated_at", "-id")
+        )
     if req.method == "GET":
         form = ProfileInfoForm(instance=profile_info)
     else:
@@ -32,7 +57,7 @@ def profile(req):
         if form.is_valid():
             form.save()
             # redirect 页面重定向，刷新时执行get，render刷新页面会继续执行post提交
-            return redirect("/profile/")
+            return redirect("/profile/?tab=settings")
 
     content = {
         "current_account": current_account,
@@ -42,6 +67,8 @@ def profile(req):
         "form": form,
         "password_form": AccountChangePasswordForm(),
         "avatar_form": AvatarUploadForm(),
+        "active_tab": active_tab,
+        "projects": projects,
     }
     return render(req, "profile.html", content)
 
@@ -91,7 +118,7 @@ def change_avatar(req):
     form = AvatarUploadForm(data=req.POST, files=req.FILES)
     if not form.is_valid():
         messages.error(req, "头像必须是有效文件")
-        return redirect("/profile/")
+        return redirect("/profile/?tab=settings")
 
     old_avatar_name = profile_info.avatar.name if profile_info.avatar else None
 
@@ -105,4 +132,4 @@ def change_avatar(req):
     if old_avatar_name and old_avatar_name != new_avatar_name:
         profile_info.avatar.storage.delete(old_avatar_name)
     messages.success(req, "头像已更新")
-    return redirect("/profile/")
+    return redirect("/profile/?tab=settings")

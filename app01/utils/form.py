@@ -590,10 +590,16 @@ class AccountChangePasswordForm(BootstrapForm):
 
 
 class ProfileInfoForm(BootstrapModelForm):
+    introduction=forms.CharField(
+        label="个人简介",
+        max_length=500,
+        required=False,
+        widget=forms.Textarea(attrs={"rows":4,"placeholder":"简单介绍你的专业方向，工作经验或兴趣"})
+    )
     class Meta:
         model = models.ProfileInfo
-        fields = ["nickname", "signature"]
-
+        fields = ["nickname", "signature","introduction"]
+        labels={"signature":"个性签名"}
 
 class AccountModelForm(BootstrapModelForm):
     confirm_password = forms.CharField(

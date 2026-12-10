@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.db.models import Q
 from django.db import transaction
 from django.utils import timezone
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.http import require_POST, require_GET, require_http_methods
 
@@ -23,7 +23,7 @@ def generate_order_code():
             return code
 
 
-def _order_detail_context(account, order, progress_form=None):
+def _order_detail_context(account, order, status_form=None):
     can_update_status = (
         account.has_perm("app01.update_assigned_order")
         and order.assignee_id == account.pk
@@ -40,9 +40,9 @@ def _order_detail_context(account, order, progress_form=None):
         "logs": order.progress_logs.select_related("account").all(),
         "can_edit_order": account.has_perm("app01.change_order"),
         "can_update_status": can_update_status,
-        "progress_form": (
-            progress_form
-            if progress_form is not None
+        "status_form": (
+            status_form
+            if status_form is not None
             else (
                 OrderProgressForm(initial={"status": order.status})
                 if can_update_status
@@ -187,16 +187,16 @@ def order_detail(req, order_id):
         ),
         pk=order_id,
     )
-    context=_order_detail_context(account,order)
-    context["detail_back_url"]=reverse("order_lst")
-    context["detail_back_label"]="返回工单列表"
-    from_project=req.GET.get("from_project")
+    context = _order_detail_context(account, order)
+    context["detail_back_url"] = reverse("order_lst")
+    context["detail_back_label"] = "返回工单列表"
+    from_project = req.GET.get("from_project")
     if order.project_id and from_project == str(order.project_id):
-        context["detail_back_url"]=(
+        context["detail_back_url"] = (
             f"{reverse("project_detail",kwargs={'project_id':order.project_id})}"
             "?tab=business#project-business"
         )
-        context["detail_back_label"]="返回项目"
+        context["detail_back_label"] = "返回项目"
     return render(req, "order_detail.html", context)
 
 
@@ -206,23 +206,19 @@ def order_status(req, order_id):
     """只允许被指派的负责人更新状态；每次更新都写入日志"""
     account = get_current_account(req)
     form = OrderProgressForm(data=req.POST)
+    form_is_valid = form.is_valid()
+    order_queryset = models.Order.objects.filter(assignee_id=account.pk)
     with transaction.atomic():
-        order = get_object_or_404(
-            # 排它锁
-            models.Order.objects.select_for_update(),
-            pk=order_id,
-        )
-        # 拥有模型级权限不代表可以修改任意工单
-        if order.assignee_id != account.pk:
-            return HttpResponseForbidden("非工单负责人")
-
-        if order.status in (
-            models.Order.STATUS_CANCELLED,
-            models.Order.STATUS_COMPLETED,
-            models.Order.STATUS_REJECTED,
-        ):
-            return HttpResponseForbidden("已结束工单不能继续处理")
-        if form.is_valid():
+        order = order_queryset.select_for_update().filter(pk=order_id).first()
+        if order is None:
+            return JsonResponse(
+                {"success": False, "error": "工单不存在或者无权限处理"}, status=404
+            )
+        if order.status == models.Order.STATUS_COMPLETED:
+            return JsonResponse(
+                {"success": False, "error": "已结束不能继续处理"}, status=409
+            )
+        if form_is_valid:
             log = form.save(commit=False)
             log.order = order
             log.account = account
@@ -230,19 +226,11 @@ def order_status(req, order_id):
             order.status = log.status
             order.save(update_fields=["status", "updated_at"])
             log.save()
-
-            return redirect("order_detail", order_id=order.pk)
-
     # 表单无效时,保留用户输入并显示错误
-    order = get_object_or_404(
-        models.Order.objects.select_related(
-            "assignee", "assignee__employee", "created_by"
-        ),
-        pk=order_id,
-    )
-    return render(
-        req,
-        "order_detail.html",
-        _order_detail_context(account, order, progress_form=form),
-        status=400,
-    )
+    if not form_is_valid:
+        errors = {
+            field: [str(error) for error in error_list]
+            for field, error_list in form.errors.items()
+        }
+        return JsonResponse({"success":False,"errors":errors},status=400)
+    return JsonResponse({"success":True,"message":"状态变更已经处理","order_id":order.pk})

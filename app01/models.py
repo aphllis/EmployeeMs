@@ -777,6 +777,12 @@ class ProfileInfo(models.Model):
     nickname = models.CharField(verbose_name="昵称", max_length=32, unique=True)
     signature = models.CharField(verbose_name="个性签名", max_length=128, blank=True)
 
+    introduction=models.TextField(
+        verbose_name="个人简介",
+        blank=True,
+        default="",
+    )
+    
     # 多对一外键
     department = models.ForeignKey(
         "Department",
@@ -801,6 +807,8 @@ class ProfileInfo(models.Model):
         verbose_name="性别", choices=gender_choices, null=True, blank=True
     )
     email = models.CharField(verbose_name="邮箱", max_length=64, null=True, blank=True)
+
+    
 
 
 class Account(models.Model):

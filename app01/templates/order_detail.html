@@ -1,71 +1,193 @@
 {% extends "layout.html" %}
 {% block content %}
 <div class="page-shell">
-        <!-- 详情页标题栏 -->
+    <!-- 详情页标题栏 -->
     {% url 'order_lst' as back_url %}
     {% include "includes/detail_header.html" with identifier_label="工单编号" identifier=order.oid title=order.title status=order.status status_label=order.get_status_display back_url=detail_back_url|default:back_url back_label=detail_back_label|default:"返回工单列表"%}
     <div class="card mb-3">
-        <div class="card-header">工单信息</div>
-        <div class="card-body">
-            <p><strong>工单号：</strong>{{ order.oid }}</p>
-            <p><strong>项目：</strong>{{ order.project.name|default:"-"}}</p>
-            <p><strong>客户：</strong>{{ order.project.customer_name|default:"-"}}</p>
-            <p><strong>事项类型：</strong>{{ order.get_type_display }}</p>
-            <p><strong>状态：</strong>{{ order.get_status_display }}</p>
-            <p><strong>事项金额：</strong>{{ order.price }}</p>
-            <p><strong>预计回款日期：</strong>
-                {{ order.expected_payment_date|date:"Y-m-d"|default:"-" }}
-            </p>
-            <p><strong>说明：</strong></p>
-            <div>{{ order.detail|linebreaks }}</div>
-
+        <div class="card-header detail-header detail-section-title">
+            工单信息
             {% if can_edit_order %}
-            <a href="{% url 'order_edit' order_id=order.pk %}" class="btn btn-primary mt-2">编辑工单资料</a>
+            <a href="{% url 'order_edit' order_id=order.pk %}" class="btn btn-outline-primary">编辑信息</a>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <p>
+                        <span class="detail-field-label">工单号：</span>
+                        <span class="detail-field-value">{{ order.oid }}</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">项目：</span>
+                        <span class="detail-field-value">{{ order.project.name|default:"-"}}</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">客户：</span>
+                        <span class="detail-field-value">{ order.project.customer_name|default:"-"}}</span>
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <p>
+                        <span class="detail-field-label">事项类型：</span>
+                        <span class="detail-field-value">{{ order.get_type_display }}</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">状态：</span>
+                        <span class="detail-field-value">{{ order.get_status_display }}</span>
+                    </p>
+                    <p>
+                        <span class="detail-field-label">事项金额：</span>
+                        <span class="detail-field-value">{{ order.price }}</span>
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <p>
+                        <span class="detail-field-label">预计回款日期：</span>
+                        <span class="detail-field-value">{{ order.expected_payment_date|date:"Y-m-d"|default:"-" }}</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer bg-white">
+            <h2 class="detail-section-title">工单说明</h2>
+            {% if order.detail %}
+            <div class="detail-field-value">{{ order.detail|linebreaks }}</div>
+            {% else %}
+            <div class="text-muted">尚未填写工单说明</div>
             {% endif %}
         </div>
     </div>
-</div>
+    <div class="card">
+        <div class="card-header detail-header">
+            处理记录
+            {% if can_update_status %}
+            <button type="button" class="btn btn-sm btn-outline-primary" id="openStatusModal">状态变更</button>
+            {% endif %}
+        </div>
+        <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0 text-center" >
+                <thead>
+                    <tr>
+                        <th>提交人</th>
+                        <th>状态</th>
+                        <th>处理说明</th>
+                        <th>记录时间</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log.account.username }}</td>
+                        <td>{{ log.get_status_display }}</td>
+                        <td>{{ log.note|linebreaksbr }}</td>
+                        <td>{{ log.created_at|date:"Y-m-d H:i"}}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-muted">暂无处理记录</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        </div>
 
-{% if can_update_status %}
-<div class="card mb-3">
-    <div class="card-header">更新处理状态</div>
-    <div class="card-body">
-        <form action="{% url 'order_status' order.id %}" method="post">
-            {% csrf_token %}
-            {% for field in progress_form %}
-            <div class="mb-3">
-                <label for="{{ field.id_for_label }}">
-                    {{ field.label }}
-                </label>
-                {{ field }}
-                {% for error in field.errors %}
-                <div class="text-danger small">{{ error }}</div>
-                {% endfor %}
-            </div>
-            {% endfor %}
-            <button class="btn btn-primary" type="submit">
-                提交处理记录
-            </button>
-        </form>
     </div>
+    {% if can_update_status %}
+    <div class="modal fade" id="statusModal" tabindex="-1"
+    aria-labelledby="statusModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{% url 'order_status' order.id %}" method="post" id="statusForm">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="statusModalLabel">状态变更</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                    </div>
+                    <div class="modal-body">
+                        {% for field in status_form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                        </div>
+                        {% endfor %}
+                        <div id="statusError" class="alert alert-danger d-none" role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存更改</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
-{% endif %}
-<div class="card">
-    <div class="card-header">处理记录</div>
-    <ul class="list-group list-group-flush">
-        {% for log in logs %}
-        <li class="list-group-item">
-            <strong>{{ log.account.username }}</strong>
-            <span class="text-muted">
-                {{ log.created_at|date:"Y-m-d H:i" }}
-            </span>
-            <div>{{ log.get_status_display }}</div>
-            <div>{{ log.note|linebreaks }}</div>
-        </li>
-        {% empty %}
-        <li class="list-group-item text-muted">暂无处理记录</li>
-        {% endfor %}
-    </ul>
-</div>
-</div>
-{% endblock%}
+{% endblock%} 
+{% block js %}
+<script>
+    document.addEventListener("DOMContentLoaded",function(){
+        const modalElement=document.getElementById("statusModal");
+        if (!modalElement){return;}
+
+        const modal=bootstrap.Modal.getOrCreateInstance(modalElement);
+        const form=document.getElementById("statusForm");
+        if (!form){return;}
+        const openButton=document.getElementById("openStatusModal");
+
+        const errorBox=document.getElementById("statusError");
+        const submitButton=form.querySelector("button[type='submit']");
+
+        openButton.addEventListener("click",function(){
+            form.reset();
+            errorBox.textContent="";
+            errorBox.classList.add("d-none");
+            modal.show();
+        })
+
+        form.addEventListener("submit",async function(event){
+            event.preventDefault();
+
+            errorBox.textContent="";
+            errorBox.classList.add("d-none");
+            submitButton.disabled=true;
+
+            try{
+                const response=await fetch(form.action,{
+                    method:"POST",
+                    body:new FormData(form),
+                    headers:{
+                        "Accept":"application/json",
+                        "X-Requested-With":"XMLHttpRequest",
+                    },
+                    credentials:"same-origin",
+                })
+                const contentType=response.headers.get("content-type")||"";
+                const result=contentType.includes("application/json")?await response.json():{
+                    success:false,
+                    error:"服务器返回了非JSON响应，请刷新页面后重试。"
+                }
+                if (!response.ok || !result.success){
+                    const fieldErrors=Object.values(result.errors||{}).flat().map((error)=>typeof error==="string"?error:error.message);
+                    errorBox.textContent=(
+                        result.error || fieldErrors.join("；") || "处理失败，请重试"
+                    );
+                    errorBox.classList.remove("d-none");
+                    return ;
+                }
+                modal.hide();
+                location.reload();
+            }catch(error){
+                errorBox.textContent="请求失败，请检查网络后重试。";
+                errorBox.classList.remove("d-none");
+            }finally{
+                submitButton.disabled=false;
+            }
+        })
+    })
+</script>
+{% endblock %}
