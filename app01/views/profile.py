@@ -77,7 +77,7 @@ def profile(req):
 @require_POST
 def change_password(req):
     current_account = get_current_account(req)
-    if not current_account:
+    if not current_account or not current_account.is_active:
         req.session.flush()
         return JsonResponse({"success": False, "error": "账号不存在"}, status=403)
     form = AccountChangePasswordForm(data=req.POST, current_account=current_account)
