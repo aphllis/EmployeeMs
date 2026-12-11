@@ -82,7 +82,7 @@ def profile(req):
         "avatar_form": AvatarUploadForm(),
         "active_tab": active_tab,
         "projects": projects,
-        "profiel_tags": profile_info.tags.all(),
+        "profile_tags": profile_info.tags.all(),
         "tag_form": ProfileTagForm(),
     }
     return render(req, "profile.html", content)
@@ -160,7 +160,7 @@ def change_avatar(req):
 
     if not form.is_valid():
         errors = {
-            field: {str(error) for error in field_errors}
+            field: [str(error) for error in field_errors]
             for field, field_errors in form.errors.items()
         }
         return JsonResponse(
@@ -222,7 +222,7 @@ def profile_tag_add(req):
             pk=profile_info.pk
         )
         if profile_info.tags.count() >= 10:
-            return JsonResponse({"success": False, "error": "最多添加10个标签"})
+            return JsonResponse({"success": False, "error": "最多添加10个标签"},status=400)
         tag, created = models.ProfileInfo.objects.get_or_create(
             profile_info=profile_info, name=name
         )

@@ -603,7 +603,7 @@ class ProfileInfoForm(BootstrapModelForm):
 
 class ProfileCardUpdateForm(BootstrapForm):
     """左侧个人名片局部编辑表单"""
-    field_name=forms.CharField(
+    field_name=forms.ChoiceField(
         choices=(
             ("signature","个性签名"),
             ("introduction","个人简介")
@@ -611,7 +611,7 @@ class ProfileCardUpdateForm(BootstrapForm):
     )
     value=forms.CharField(
         label="内容",
-        required=True,
+        required=False,
         max_length=500,
         widget=forms.Textarea(attrs={'rows':4}),
     )
@@ -637,7 +637,7 @@ class ProfileTagForm(BootstrapForm):
         string=True
     )
 class AvatarUploadForm(BootstrapForm):
-    avatar = forms.ImageField(label="头像",widget=forms.FileInput(attrs={'accept':"image/*"})),
+    avatar = forms.ImageField(label="头像",widget=forms.FileInput(attrs={'accept':"image/*"}))
 
     def clean_avatar(self):
         avatar=self.cleaned_data["avatar"]

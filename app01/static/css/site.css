@@ -269,6 +269,90 @@ td .employment-status-dot.is-resigned {
     font-size: 0.9375rem;
 }
 
+/* 个人主页样式 */
+.profile-avatar-button {
+    position: relative;
+    width: 128px;
+    height: 128px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    overflow: hidden;
+}
+
+.profile-avatar-image,
+.profile-avatar-placeholder {
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-avatar-placeholder {
+    display: grid;
+    place-items: center;
+    font-size: 7rem;
+    color: #adb5bd;
+}
+
+.profile-avatar-hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0.5rem;
+    color: #fff;
+    font-size: 0.9rem;
+    background: rgb(0 0 0 / 55%);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.profile-avatar-button:hover .profile-avatar-hint,
+.profile-avatar-button:focus-visible .profile-avatar-hint {
+    opacity: 1;
+}
+
+.profile-card-editable {
+    padding: 0.5rem;
+    border-radius: 0.4rem;
+    cursor: text;
+}
+
+.profile-card-editable:hover {
+    background: #f8f9fa;
+}
+
+.profile-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.profile-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 999px;
+    background: #f1f3f5;
+    color: #495057;
+}
+
+.profile-tag-delete {
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    color: #6c757d;
+    background: transparent;
+    cursor: pointer;
+}
+
+.profile-tag-delete:hover {
+    color: #dc3545;
+}
 /*移动端响应式样式：当浏览器视口宽度不超过 767.98px 时，括号里的规则生效；宽度更大时则不生效。  */
 @media (max-width: 767.98px) {
     .page-shell {
