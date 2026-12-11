@@ -47,10 +47,8 @@
                     <div class="text-start border-top pt-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="small text-muted">个人标签</span>
-                            <button type="button" id="open-tag-modal" class="btn btn-sm btn-outline-primary" {% if profile_tags|length >= 10
-                                %}disabled{% endif %}
-                                aria-label="添加标签"
-                                >
+                            <button type="button" id="open-tag-modal" class="btn btn-sm btn-outline-primary" {% if profile_tags|length >= 10 %}disabled{% endif %}
+                                aria-label="添加标签">
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </div>

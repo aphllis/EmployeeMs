@@ -223,7 +223,7 @@ def profile_tag_add(req):
         )
         if profile_info.tags.count() >= 10:
             return JsonResponse({"success": False, "error": "最多添加10个标签"},status=400)
-        tag, created = models.ProfileInfo.objects.get_or_create(
+        tag, created = models.ProfileTag.objects.get_or_create(
             profile_info=profile_info, name=name
         )
         if not created:

@@ -634,7 +634,8 @@ class ProfileTagForm(BootstrapForm):
     name=forms.CharField(
         label="标签名称",
         max_length=20,
-        string=True
+        # 去掉字符串开头结尾的空白字符
+        strip=True
     )
 class AvatarUploadForm(BootstrapForm):
     avatar = forms.ImageField(label="头像",widget=forms.FileInput(attrs={'accept':"image/*"}))
