@@ -1,4 +1,3 @@
--- Active: 1784712083215@@127.0.0.1@3306
 {% extends "layout.html" %}
 
 {% block content %}
@@ -145,11 +144,14 @@
                             <td>{{ artifact.display_name }}</td>
                             <td>{{ artifact.get_resource_type_display }}</td>
                             <td>
-                                <code>{{ artifact.display_path }}</code>
-                                <button type="button" class="btn btn-sm btn-text copy-path"
-                                    data-path="{{ artifact.display_path }}" title="复制路径" aria-label="复制路径">
-                                    <i class="bi bi-copy copy-path-icon"></i>
-                                </button>
+                                <div class="d-flex align-items-center gap-2">
+                                    <code class="text-break flex-grow-1">{{ artifact.display_path }}</code>
+                                    <button type="button" class="btn btn-sm btn-text copy-path flex-shrink-0"
+                                        data-path="{{ artifact.display_path }}" title="复制路径" aria-label="复制路径">
+                                        <i class="bi bi-copy copy-path-icon" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+
                             </td>
                             <td>{{ artifact.submitted_by.username }}</td>
                             <td>{{ artifact.created_at|date:"Y-m-d H:i" }}</td>

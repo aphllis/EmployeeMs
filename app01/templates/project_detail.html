@@ -123,11 +123,14 @@
                                     <td>{{ resource.get_category_display }}</td>
                                     <td>{{ resource.get_resource_type_display }}</td>
                                     <td>
-                                        <code>{{ resource.display_path }}</code>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary copy-path ms-1"
-                                            data-path="{{ resource.display_path }}">
-                                            复制路径
-                                        </button>
+                                        <div class="d-flex align-items-md-center gap-2">
+                                        <code class="text-break flex-grow-1">{{ resource.display_path }}</code>
+                                        <button type="button" class="btn btn-sm btn-text copy-path flex-shrink-0"
+                                        data-path="{{ resource.display_path }}" title="复制路径" aria-label="复制路径">
+                                        <i class="bi bi-copy copy-path-icon" aria-hidden="true"></i>
+                                        </div>
+
+                                </button>
                                     </td>
                                     <td>{{ resource.path_template.name|default:"手动登记" }}</td>
                                     <td>{{ resource.note|default:"—" }}</td>

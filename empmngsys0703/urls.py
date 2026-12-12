@@ -227,4 +227,5 @@ urlpatterns = [
     path("profile/card/update/",profile.profile_card_update,name="profile_card_update"),
     path("profile/tags/add",profile.profile_tag_add,name="profile_tag_add"),
     path("profile/tags/<int:tag_id>/delete/",profile.profile_tag_delete,name="profile_tag_delete"),
+    path("profile/tags/<int:tag_id>/edit",profile.profile_tag_update,name="profile_tag_update")
 ]
