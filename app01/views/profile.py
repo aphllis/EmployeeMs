@@ -238,11 +238,59 @@ def profile_tag_add(req):
                 "id": tag.pk,
                 "name": tag.name,
                 "delete_url": reverse("profile_tag_delete", kwargs={"tag_id": tag.pk}),
+                "edit_url":reverse('profile_tag_update',kwargs={'tag_id':tag.pk}),
             },
             "tag_count": profile_info.tags.count(),
             "max_tags": 10,
         }
     )
+
+
+@require_POST
+def profile_tag_update(req, tag_id):
+    """只允许当前账号修改自己名片上的标签。"""
+    account = get_current_account(req)
+    if not account or not account.is_active:
+        req.session.flush()
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"},
+            status=403,
+        )
+
+    tag = get_object_or_404(
+        models.ProfileTag,
+        pk=tag_id,
+        profile_info__account=account,
+    )
+
+    form = ProfileTagForm(data=req.POST)
+    if not form.is_valid():
+        errors = {
+            field: [str(error) for error in field_errors]
+            for field, field_errors in form.errors.items()
+        }
+        return JsonResponse(
+            {"success": False, "errors": errors},
+            status=400,
+        )
+
+    new_name = form.cleaned_data["name"]
+    duplicate = models.ProfileTag.objects.filter(
+        profile_info=tag.profile_info,
+        name=new_name,
+    ).exclude(pk=tag.pk).exists()
+
+    if duplicate:
+        return JsonResponse(
+            {"success": False, "error": "该标签已经存在"},
+            status=400,
+        )
+
+    tag.name = new_name
+    tag.save(update_fields=["name"])
+
+    return JsonResponse({"success": True, "name": tag.name})
+
 
 @require_POST
 def profile_tag_delete(req,tag_id):

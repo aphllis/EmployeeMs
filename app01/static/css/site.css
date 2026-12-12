@@ -10,9 +10,11 @@ body {
     color: var(--text-main);
     background: var(--page-bg);
 }
+
 a {
     text-decoration: none;
 }
+
 .site-main {
     padding-block: 1.25rem 2rem;
 }
@@ -76,6 +78,7 @@ a {
 .page-search select {
     flex: 0 1 11rem;
 }
+
 .card {
     border-color: var(--card-border);
     border-radius: 0.75rem;
@@ -114,9 +117,9 @@ a {
 .profile-avatar {
     width: 7.5rem;
     height: 7.5rem;
+    border: 1px solid var(--card-border);
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid var(--card-border);
 }
 
 .dashboard-chart {
@@ -124,15 +127,16 @@ a {
     height: clamp(18rem, 34vw, 23rem);
 }
 
+/* 表格排序箭头 */
 .sort-indicator {
     display: inline-flex !important;
     flex-direction: column !important;
     align-items: center;
     justify-content: center;
-    vertical-align: middle;
     width: 12px;
     height: 14px;
     gap: 1px;
+    vertical-align: middle;
 }
 
 .sort-triangle-up,
@@ -140,8 +144,8 @@ a {
     display: block;
     width: 0;
     height: 0;
-    border-left: 4px solid transparent;
     border-right: 4px solid transparent;
+    border-left: 4px solid transparent;
 }
 
 .sort-triangle-up {
@@ -167,10 +171,12 @@ a {
     text-decoration: none;
     white-space: nowrap;
 }
+
 .table-sort-link:hover {
     color: var(--bs-primary);
 }
 
+/* 登录页面 */
 .login-page {
     display: grid;
     min-height: 100vh;
@@ -188,12 +194,13 @@ a {
     box-shadow: 0 1rem 3rem rgb(20 40 70 / 12%);
 }
 
+/* 员工列表的任职状态标识 */
 td .employment-status-dot {
     display: inline-block;
     width: 5px;
     height: 5px;
-    border-radius: 50%;
     margin-right: 8px;
+    border-radius: 50%;
     vertical-align: middle;
 }
 
@@ -204,7 +211,8 @@ td .employment-status-dot.is-active {
 td .employment-status-dot.is-resigned {
     background-color: #6c757d;
 }
-/* 项目、任务、工单详情页共用的标题栏。 */
+
+/* 项目、任务、工单详情页共用的标题栏 */
 .detail-header {
     display: flex;
     align-items: flex-end;
@@ -220,13 +228,13 @@ td .employment-status-dot.is-resigned {
 .detail-identifier {
     margin-bottom: 0.2rem;
     color: var(--text-muted);
-    font-size: 0.8125rem; /* 13px：编号、辅助信息 */
+    font-size: 0.8125rem;
 }
 
 .detail-title {
     margin: 0;
     color: var(--text-main);
-    font-size: 1.5rem; /* 24px：详情主标题 */
+    font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -243,21 +251,21 @@ td .employment-status-dot.is-resigned {
     flex-wrap: wrap;
 }
 
-/* 详情卡片中的字段标签和字段值。 */
+/* 详情卡片中的字段标签和字段值 */
 .detail-field-label {
     color: var(--text-muted);
-    font-size: 0.875rem; /* 14px */
+    font-size: 0.875rem;
     font-weight: 500;
 }
 
 .detail-field-value {
     color: var(--text-main);
-    font-size: 0.875rem; /* 16px */
+    font-size: 0.875rem;
 }
 
 .detail-section-title {
     margin-bottom: 0.5rem;
-    font-size: 1rem; /* 16px：卡片内小标题 */
+    font-size: 1rem;
     font-weight: 600;
 }
 
@@ -269,7 +277,7 @@ td .employment-status-dot.is-resigned {
     font-size: 0.9375rem;
 }
 
-/* 个人主页样式 */
+/* 个人主页头像：悬停时显示更换/添加提示 */
 .profile-avatar-button {
     position: relative;
     width: 128px;
@@ -279,6 +287,12 @@ td .employment-status-dot.is-resigned {
     border-radius: 50%;
     background: transparent;
     overflow: hidden;
+    cursor: pointer;
+}
+
+.profile-avatar-button:focus-visible {
+    outline: 3px solid rgb(13 110 253 / 35%);
+    outline-offset: 3px;
 }
 
 .profile-avatar-image,
@@ -292,8 +306,8 @@ td .employment-status-dot.is-resigned {
 .profile-avatar-placeholder {
     display: grid;
     place-items: center;
-    font-size: 7rem;
     color: #adb5bd;
+    font-size: 7rem;
 }
 
 .profile-avatar-hint {
@@ -304,6 +318,7 @@ td .employment-status-dot.is-resigned {
     padding: 0.5rem;
     color: #fff;
     font-size: 0.9rem;
+    text-align: center;
     background: rgb(0 0 0 / 55%);
     opacity: 0;
     transition: opacity 0.2s ease;
@@ -314,18 +329,40 @@ td .employment-status-dot.is-resigned {
     opacity: 1;
 }
 
+/* 左侧个人名片中可双击编辑的签名和简介 */
 .profile-card-editable {
     padding: 0.5rem;
     border-radius: 0.4rem;
     cursor: text;
+    overflow-wrap: anywhere;
 }
 
 .profile-card-editable:hover {
     background: #f8f9fa;
 }
 
+.profile-card-editable:focus-visible {
+    outline: 2px solid rgb(13 110 253 / 35%);
+}
+
+[data-profile-value="introduction"] {
+    white-space: pre-line;
+}
+
+/* 原位置出现的输入框。Enter 保存，Esc 取消由 JavaScript 处理。 */
+.profile-inline-editor {
+    width: 100%;
+    min-width: 0;
+}
+
+.profile-inline-editor textarea {
+    resize: vertical;
+}
+
+/* 标签区 */
 .profile-tags {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.4rem;
 }
@@ -336,8 +373,12 @@ td .employment-status-dot.is-resigned {
     gap: 0.25rem;
     padding: 0.25rem 0.5rem;
     border-radius: 999px;
-    background: #f1f3f5;
     color: #495057;
+    background: #f1f3f5;
+}
+
+.profile-tag-name {
+    cursor: text;
 }
 
 .profile-tag-delete {
@@ -353,7 +394,23 @@ td .employment-status-dot.is-resigned {
 .profile-tag-delete:hover {
     color: #dc3545;
 }
-/*移动端响应式样式：当浏览器视口宽度不超过 767.98px 时，括号里的规则生效；宽度更大时则不生效。  */
+
+.profile-tag .profile-inline-editor {
+    width: auto;
+    min-width: 10rem;
+}
+
+.profile-tag .profile-inline-editor input {
+    min-width: 7rem;
+}
+
+/* 加号创建标签时，输入框作为标签列表中的一项显示 */
+#profile-tags > .profile-inline-editor {
+    width: min(100%, 16rem);
+    flex: 1 1 10rem;
+}
+
+/* 移动端响应式样式 */
 @media (max-width: 767.98px) {
     .page-shell {
         width: calc(100% - 1.25rem);
@@ -375,11 +432,16 @@ td .employment-status-dot.is-resigned {
     .page-heading .page-actions {
         width: 100%;
     }
+
     .detail-header {
         align-items: flex-start;
     }
 
     .detail-actions {
         width: 100%;
+    }
+
+    .profile-card {
+        margin-bottom: 0.5rem;
     }
 }

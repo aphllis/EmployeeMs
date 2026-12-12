@@ -33,39 +33,51 @@
                     
                     <div class="profile-card-editable text-start mb-3" data-profile-edit="signature"
                         data-current-value="{{ profile_info.signature }}" tabindex="0" role="button" title="双击修改个性签名">
-                        <div class="small text-muted">个性签名</div>
+                        <div class="small text-muted">签名</div>
                         <div data-profile-value="signature" data-empty-text="双击添加个性签名">{{ profile_info.signature|default:"双击添加个性签名" }}</div>
                     </div>
                     
                     <div class="profile-card-editable text-start mb-3" data-profile-edit="introduction"
                         data-current-value="{{ profile_info.introduction }}" tabindex="0" role="button" title="双击修改个人简介">
-                        <div class="small text-muted">个人简介</div>
-                        <div data-profile-value="introduction" data-empty-text="双击添加个人简介">{{
-                            profile_info.introduction|default:"双击添加个人简介"|linebreaksbr }}</div>
+                        <div class="small text-muted">简介</div>
+                        <div data-profile-value="introduction" data-empty-text="双击添加个人简介">{{ profile_info.introduction|default:"双击添加个人简介"|linebreaksbr }}</div>
                     </div>
                     
                     <div class="text-start border-top pt-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="small text-muted">个人标签</span>
-                            <button type="button" id="open-tag-modal" class="btn btn-sm btn-outline-primary" {% if profile_tags|length >= 10 %}disabled{% endif %}
-                                aria-label="添加标签">
+                            <span class="small text-muted">标签</span>
+                            <button
+                                type="button"
+                                id="open-tag-inline-editor"
+                                class="btn btn-sm btn-outline-primary"
+                                data-add-url="{% url 'profile_tag_add' %}"
+                                {% if profile_tags|length >= 10 %}disabled{% endif %}aria-label="添加标签">
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </div>
                     
                         <div id="profile-tags" class="profile-tags">
                             {% for tag in profile_tags %}
-                            <span class="profile-tag" data-profile-tag="{{ tag.pk }}">
-                                <span>{{ tag.name }}</span>
-                                <button type="button" class="profile-tag-delete"
-                                    data-delete-url="{% url 'profile_tag_delete' tag_id=tag.pk %}" aria-label="删除标签 {{ tag.name }}">
-                                    <i class="bi bi-x"></i>
-                                </button>
-                            </span>
+                                <span
+                                    class="profile-tag"
+                                    data-profile-tag="{{ tag.pk }}"
+                                    data-edit-url="{% url 'profile_tag_update' tag_id=tag.pk %}"
+                                    data-delete-url="{% url 'profile_tag_delete' tag_id=tag.pk %}"
+                                    data-current-name="{{ tag.name }}"
+                                >
+                                    <span class="profile-tag-name" title="双击修改标签">
+                                        {{ tag.name }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="profile-tag-delete"
+                                        aria-label="删除标签 {{ tag.name }}"
+                                    >
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </span>
                             {% empty %}
-                            <span id="profile-tags-empty" class="small text-muted">
-                                暂无标签
-                            </span>
+                                <span id="profile-tags-empty" class="small text-muted">暂无标签</span>
                             {% endfor %}
                         </div>
                     </div>
@@ -252,87 +264,101 @@
             </div>
         </div>
     </div>
-    <div class="modal fade" id="profile-card-edit-modal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form id="profile-card-edit-form" method="post" action="{% url 'profile_card_update' %}">
-                    {% csrf_token %}
-                    <div class="modal-header">
-                        <h2 class="modal-title fs-5" id="profile-card-edit-title">编辑个人资料</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <input type="hidden" name="field_name" id="profile-card-field">
-                        <textarea class="form-control" name="value" id="profile-card-value" rows="4"
-                            maxlength="500"></textarea>
-                        <div id="profile-card-edit-error" class="text-danger mt-2"></div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary">保存</button>
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                            取消
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    <div class="modal fade" id="profile-tag-modal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form id="profile-tag-form" method="post" action="{% url 'profile_tag_add' %}">
-                    {% csrf_token %}
-                    <div class="modal-header">
-                        <h2 class="modal-title fs-5">添加个人标签</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        {{ tag_form.name }}
-                        <div id="profile-tag-error" class="text-danger mt-2"></div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary">添加</button>
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                            取消
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 </div>
 {% endblock %}
 {% block js %}
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        const csrfToken = document.querySelector(
-            '#profile-tag-form input[name="csrfmiddlewaretoken"]'
-        )?.value;
+document.addEventListener("DOMContentLoaded", function () {
+    const csrfToken = document.querySelector(
+        '#avatar-upload-form input[name="csrfmiddlewaretoken"]'
+    )?.value;
 
-        async function readJson(response) {
-            const type = response.headers.get("content-type") || "";
-            if (type.includes("application/json")) {
-                return await response.json();
-            }
-            return { success: false, error: "服务器返回了非 JSON 响应" };
+    const profileCardUpdateUrl = "{% url 'profile_card_update' %}";
+    const profilePasswordUrl = "{% url 'profile_password' %}";
+
+    /**
+     * 读取 JSON 响应。
+     * 如果服务器返回登录页或错误 HTML，给前端一个可读的错误信息。
+     */
+    async function readJson(response) {
+        const contentType = response.headers.get("content-type") || "";
+
+        if (contentType.includes("application/json")) {
+            return await response.json();
         }
 
-        function getErrorMessage(data) {
-            if (data.error) return data.error;
-            return Object.values(data.errors || {})
-                .flat()
-                .join("；") || "操作失败，请稍后重试";
+        return {
+            success: false,
+            error: "服务器返回了非 JSON 响应，请刷新页面后重试。",
+        };
+    }
+
+    /**
+     * 从后端返回的 error 或 errors 中提取错误文字。
+     * errors 可以是字符串，也可以是字段名到错误列表的映射。
+     */
+    function getErrorMessage(data) {
+        if (data.error) {
+            return data.error;
         }
 
-        // 左侧头像点击后在弹窗中提交文件。
-        const avatarForm = document.getElementById("avatar-upload-form");
+        if (typeof data.errors === "string") {
+            return data.errors;
+        }
+
+        const fieldErrors = Object.values(data.errors || {}).flat();
+        return fieldErrors.join("；") || "操作失败，请稍后重试。";
+    }
+
+    /**
+     * 使用 FormData 发起带 CSRF token 的 POST 请求。
+     */
+    async function postForm(url, values = {}) {
+        const formData = new FormData();
+
+        if (csrfToken) {
+            formData.append("csrfmiddlewaretoken", csrfToken);
+        }
+
+        Object.entries(values).forEach(([key, value]) => {
+            formData.append(key, value);
+        });
+
+        const response = await fetch(url, {
+            method: "POST",
+            body: formData,
+            headers: {
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+            },
+            credentials: "same-origin",
+        });
+
+        const data = await readJson(response);
+
+        if (!response.ok || !data.success) {
+            throw new Error(getErrorMessage(data));
+        }
+
+        return data;
+    }
+
+    // ---------------------------------------------------------------------
+    // 头像上传：点击左侧头像打开弹窗，提交成功后更新名片头像。
+    // ---------------------------------------------------------------------
+    const avatarForm = document.getElementById("avatar-upload-form");
+
+    if (avatarForm) {
         avatarForm.addEventListener("submit", async function (event) {
             event.preventDefault();
 
             const errorBox = document.getElementById("avatar-upload-error");
-            const button = avatarForm.querySelector('button[type="submit"]');
+            const submitButton = avatarForm.querySelector(
+                'button[type="submit"]'
+            );
+
             errorBox.textContent = "";
-            button.disabled = true;
+            submitButton.disabled = true;
 
             try {
                 const response = await fetch(avatarForm.action, {
@@ -344,232 +370,432 @@
                     },
                     credentials: "same-origin",
                 });
+
                 const data = await readJson(response);
 
                 if (!response.ok || !data.success) {
                     throw new Error(getErrorMessage(data));
                 }
 
-                const image = document.getElementById("profile-avatar-image");
-                const placeholder = document.getElementById("profile-avatar-placeholder");
-                image.src = data.avatar_url;
-                image.classList.remove("d-none");
-                placeholder.classList.add("d-none");
+                const avatarImage = document.getElementById(
+                    "profile-avatar-image"
+                );
+                const avatarPlaceholder = document.getElementById(
+                    "profile-avatar-placeholder"
+                );
+                const avatarHint = document.querySelector(
+                    ".profile-avatar-hint"
+                );
+
+                avatarImage.src = data.avatar_url;
+                avatarImage.classList.remove("d-none");
+                avatarPlaceholder?.classList.add("d-none");
+
+                if (avatarHint) {
+                    avatarHint.textContent = "点击更换头像";
+                }
+
+                // 顶部导航栏原本已有头像时同步更新它。
+                const navbarAvatar = document.querySelector(".nav-avatar");
+                if (navbarAvatar) {
+                    navbarAvatar.src = data.avatar_url;
+                }
 
                 bootstrap.Modal.getOrCreateInstance(
                     document.getElementById("avatarModal")
                 ).hide();
 
-                // 同步更新个人设置表单中的文件输入状态。
                 avatarForm.reset();
             } catch (error) {
                 errorBox.textContent = error.message;
             } finally {
-                button.disabled = false;
+                submitButton.disabled = false;
             }
         });
+    }
 
-        // 双击签名或简介打开同一个编辑弹窗。
-        const editModal = bootstrap.Modal.getOrCreateInstance(
-            document.getElementById("profile-card-edit-modal")
-        );
-        const editForm = document.getElementById("profile-card-edit-form");
+    // ---------------------------------------------------------------------
+    // 通用名片内联编辑器。
+    // 单行字段 Enter 保存；多行简介 Shift+Enter 换行、Enter 保存。
+    // 所有字段都可以按 Esc 放弃本次修改。
+    // ---------------------------------------------------------------------
+    function createInlineEditor({
+        value,
+        multiline = false,
+        maxLength,
+        onSave,
+        onCancel,
+    }) {
+        const form = document.createElement("form");
+        form.className = "profile-inline-editor";
 
-        document.querySelectorAll("[data-profile-edit]").forEach(function (element) {
-            element.addEventListener("dblclick", function () {
-                const field = element.dataset.profileEdit;
-                const value = element.dataset.currentValue || "";
-                const title = field === "signature" ? "编辑个性签名" : "编辑个人简介";
+        const input = multiline
+            ? document.createElement("textarea")
+            : document.createElement("input");
 
-                document.getElementById("profile-card-edit-title").textContent = title;
-                document.getElementById("profile-card-field").value = field;
-                document.getElementById("profile-card-value").value = value;
-                document.getElementById("profile-card-edit-error").textContent = "";
-                editModal.show();
-            });
-        });
-
-        editForm.addEventListener("submit", async function (event) {
-            event.preventDefault();
-
-            const button = editForm.querySelector('button[type="submit"]');
-            const errorBox = document.getElementById("profile-card-edit-error");
-            button.disabled = true;
-            errorBox.textContent = "";
-
-            try {
-                const response = await fetch(editForm.action, {
-                    method: "POST",
-                    body: new FormData(editForm),
-                    headers: {
-                        "Accept": "application/json",
-                        "X-Requested-With": "XMLHttpRequest",
-                    },
-                    credentials: "same-origin",
-                });
-                const data = await readJson(response);
-
-                if (!response.ok || !data.success) {
-                    throw new Error(getErrorMessage(data));
-                }
-
-                const field = data.field_name;
-                const editor = document.querySelector(
-                    `[data-profile-edit="${field}"]`
-                );
-                const display = document.querySelector(
-                    `[data-profile-value="${field}"]`
-                );
-
-                editor.dataset.currentValue = data.value;
-                display.textContent = data.value || display.dataset.emptyText;
-
-                const settingsField = document.querySelector(
-                    `[data-settings-field="${field}"]`
-                );
-                const settingsInput = settingsField?.querySelector("input, textarea");
-                if (settingsInput) settingsInput.value = data.value;
-
-                editModal.hide();
-            } catch (error) {
-                errorBox.textContent = error.message;
-            } finally {
-                button.disabled = false;
-            }
-        });
-
-        // 加号打开标签弹窗；新增成功后使用 textContent 创建标签，避免把用户输入当 HTML。
-        const tagModal = bootstrap.Modal.getOrCreateInstance(
-            document.getElementById("profile-tag-modal")
-        );
-        const tagForm = document.getElementById("profile-tag-form");
-        const tagList = document.getElementById("profile-tags");
-        const tagButton = document.getElementById("open-tag-modal");
-
-        tagButton.addEventListener("click", function () {
-            tagForm.reset();
-            document.getElementById("profile-tag-error").textContent = "";
-            tagModal.show();
-        });
-
-        function createTagElement(tag) {
-            const chip = document.createElement("span");
-            chip.className = "profile-tag";
-            chip.dataset.profileTag = tag.id;
-
-            const label = document.createElement("span");
-            label.textContent = tag.name;
-
-            const removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.className = "profile-tag-delete";
-            removeButton.dataset.deleteUrl = tag.delete_url;
-            removeButton.setAttribute("aria-label", `删除标签 ${tag.name}`);
-            removeButton.innerHTML = '<i class="bi bi-x"></i>';
-
-            chip.append(label, removeButton);
-            return chip;
+        if (!multiline) {
+            input.type = "text";
         }
 
-        tagForm.addEventListener("submit", async function (event) {
+        input.className = "form-control form-control-sm";
+        input.value = value;
+        input.maxLength = maxLength;
+        input.rows = multiline ? 4 : 1;
+        input.setAttribute("aria-label", "编辑内容");
+
+        const error = document.createElement("div");
+        error.className = "small text-danger";
+
+        // 不添加保存、取消按钮，编辑状态由 Enter 和 Esc 控制。
+        form.append(input, error);
+
+        let saving = false;
+
+        form.addEventListener("submit", async function (event) {
             event.preventDefault();
 
-            const errorBox = document.getElementById("profile-tag-error");
-            const button = tagForm.querySelector('button[type="submit"]');
-            button.disabled = true;
-            errorBox.textContent = "";
+            if (saving) {
+                return;
+            }
+
+            saving = true;
+            input.disabled = true;
+            error.textContent = "";
 
             try {
-                const response = await fetch(tagForm.action, {
-                    method: "POST",
-                    body: new FormData(tagForm),
-                    headers: {
-                        "Accept": "application/json",
-                        "X-Requested-With": "XMLHttpRequest",
-                    },
-                    credentials: "same-origin",
-                });
-                const data = await readJson(response);
-
-                if (!response.ok || !data.success) {
-                    throw new Error(getErrorMessage(data));
-                }
-
-                document.getElementById("profile-tags-empty")?.remove();
-                tagList.append(createTagElement(data.tag));
-                tagButton.disabled = data.tag_count >= data.max_tags;
-                tagModal.hide();
-            } catch (error) {
-                errorBox.textContent = error.message;
+                await onSave(input.value, form);
+            } catch (err) {
+                error.textContent = err.message;
+                input.disabled = false;
+                input.focus();
             } finally {
-                button.disabled = false;
+                saving = false;
             }
         });
 
-        tagList.addEventListener("click", async function (event) {
-            const button = event.target.closest(".profile-tag-delete");
-            if (!button) return;
+        input.addEventListener("keydown", function (event) {
+            if (saving) {
+                return;
+            }
 
-            button.disabled = true;
-            try {
-                const response = await fetch(button.dataset.deleteUrl, {
-                    method: "POST",
-                    headers: {
-                        "Accept": "application/json",
-                        "X-Requested-With": "XMLHttpRequest",
-                        "X-CSRFToken": csrfToken,
-                    },
-                    credentials: "same-origin",
+            if (event.key === "Escape") {
+                event.preventDefault();
+                onCancel(form);
+                return;
+            }
+
+            // 简介的 Shift+Enter 保留为换行；其他 Enter 都提交。
+            if (event.key === "Enter" && (!multiline || !event.shiftKey)) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+
+        return form;
+    }
+
+    /**
+     * 重建签名或简介的展示节点。
+     * 使用 textContent 显示内容，避免把用户输入解释成 HTML。
+     */
+    function createProfileDisplay(field, value, emptyText) {
+        const display = document.createElement("div");
+        display.dataset.profileValue = field;
+        display.dataset.emptyText = emptyText;
+        display.textContent = value || emptyText;
+        return display;
+    }
+
+    // ---------------------------------------------------------------------
+    // 签名和简介：双击文字后，在原位置显示输入框。
+    // ---------------------------------------------------------------------
+    document.querySelectorAll("[data-profile-edit]").forEach(function (editor) {
+        editor.addEventListener("dblclick", function (event) {
+            // 编辑过程中再次双击，不重复插入输入框。
+            if (event.target.closest(".profile-inline-editor")) {
+                return;
+            }
+
+            const field = editor.dataset.profileEdit;
+            const display = editor.querySelector(
+                `[data-profile-value="${field}"]`
+            );
+
+            if (!display) {
+                return;
+            }
+
+            const oldValue = editor.dataset.currentValue || "";
+            const emptyText = display.dataset.emptyText;
+            const isIntroduction = field === "introduction";
+
+            const inlineForm = createInlineEditor({
+                value: oldValue,
+                multiline: isIntroduction,
+                maxLength: isIntroduction ? 500 : 128,
+
+                async onSave(value, form) {
+                    const data = await postForm(profileCardUpdateUrl, {
+                        field_name: field,
+                        value: value.trim(),
+                    });
+
+                    const savedValue = data.value;
+                    editor.dataset.currentValue = savedValue;
+
+                    form.replaceWith(
+                        createProfileDisplay(field, savedValue, emptyText)
+                    );
+
+                    // 如果个人设置表单当前也在页面上，同步更新对应表单控件。
+                    const settingsField = document.querySelector(
+                        `[data-settings-field="${field}"]`
+                    );
+                    const settingsInput = settingsField?.querySelector(
+                        "input, textarea"
+                    );
+
+                    if (settingsInput) {
+                        settingsInput.value = savedValue;
+                    }
+                },
+
+                onCancel(form) {
+                    form.replaceWith(
+                        createProfileDisplay(field, oldValue, emptyText)
+                    );
+                },
+            });
+
+            display.replaceWith(inlineForm);
+            inlineForm.querySelector("input, textarea").focus();
+        });
+    });
+
+    // ---------------------------------------------------------------------
+    // 标签新增、原地改名和删除。
+    // ---------------------------------------------------------------------
+    const tagList = document.getElementById("profile-tags");
+    const addTagButton = document.getElementById("open-tag-inline-editor");
+
+    /**
+     * 从后端返回的数据创建标签节点。
+     */
+    function createTagElement(tag) {
+        const chip = document.createElement("span");
+        chip.className = "profile-tag";
+        chip.dataset.profileTag = tag.id;
+        chip.dataset.editUrl = tag.edit_url;
+        chip.dataset.deleteUrl = tag.delete_url;
+        chip.dataset.currentName = tag.name;
+
+        const name = document.createElement("span");
+        name.className = "profile-tag-name";
+        name.title = "双击修改标签";
+        name.textContent = tag.name;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "profile-tag-delete";
+        removeButton.setAttribute("aria-label", `删除标签 ${tag.name}`);
+        removeButton.innerHTML = '<i class="bi bi-x"></i>';
+
+        chip.append(name, removeButton);
+        return chip;
+    }
+
+    /**
+     * 标签列表为空且没有正在编辑的输入框时，显示空状态文字。
+     */
+    function syncEmptyTagMessage() {
+        const hasTag = tagList.querySelector("[data-profile-tag]");
+        const hasEditor = tagList.querySelector(".profile-inline-editor");
+        const emptyMessage = document.getElementById("profile-tags-empty");
+
+        if (!hasTag && !hasEditor && !emptyMessage) {
+            const empty = document.createElement("span");
+            empty.id = "profile-tags-empty";
+            empty.className = "small text-muted";
+            empty.textContent = "暂无标签";
+            tagList.append(empty);
+        }
+    }
+
+    /**
+     * 双击已有标签名后，仅把该标签名替换为输入框。
+     */
+    function editTagInPlace(chip) {
+        if (chip.querySelector(".profile-inline-editor")) {
+            return;
+        }
+
+        const nameElement = chip.querySelector(".profile-tag-name");
+        const oldName = chip.dataset.currentName || nameElement.textContent.trim();
+
+        const inlineForm = createInlineEditor({
+            value: oldName,
+            multiline: false,
+            maxLength: 20,
+
+            async onSave(value, form) {
+                const data = await postForm(chip.dataset.editUrl, {
+                    name: value.trim(),
                 });
-                const data = await readJson(response);
 
-                if (!response.ok || !data.success) {
-                    throw new Error(getErrorMessage(data));
-                }
+                chip.dataset.currentName = data.name;
+                nameElement.textContent = data.name;
+                nameElement.title = "双击修改标签";
+                form.replaceWith(nameElement);
+            },
 
-                button.closest("[data-profile-tag]").remove();
-                tagButton.disabled = false;
+            onCancel(form) {
+                form.replaceWith(nameElement);
+            },
+        });
+
+        nameElement.replaceWith(inlineForm);
+        inlineForm.querySelector("input").focus();
+    }
+
+    /**
+     * 点击加号后，在标签列表末尾新增一个临时输入框。
+     */
+    function addTagInPlace() {
+        if (!tagList || !addTagButton || addTagButton.disabled) {
+            return;
+        }
+
+        // 同一时间只允许编辑一个标签，避免出现多个未保存输入框。
+        if (tagList.querySelector(".profile-inline-editor")) {
+            return;
+        }
+
+        document.getElementById("profile-tags-empty")?.remove();
+
+        const inlineForm = createInlineEditor({
+            value: "",
+            multiline: false,
+            maxLength: 20,
+
+            async onSave(value, form) {
+                const data = await postForm(addTagButton.dataset.addUrl, {
+                    name: value.trim(),
+                });
+
+                form.replaceWith(createTagElement(data.tag));
+                addTagButton.disabled = data.tag_count >= data.max_tags;
+            },
+
+            onCancel(form) {
+                form.remove();
+                syncEmptyTagMessage();
+            },
+        });
+
+        tagList.append(inlineForm);
+        inlineForm.querySelector("input").focus();
+    }
+
+    if (addTagButton && tagList) {
+        addTagButton.addEventListener("click", addTagInPlace);
+
+        // 双击标签文字改名。
+        tagList.addEventListener("dblclick", function (event) {
+            const nameElement = event.target.closest(".profile-tag-name");
+            const chip = nameElement?.closest("[data-profile-tag]");
+
+            if (chip) {
+                editTagInPlace(chip);
+            }
+        });
+
+        // 点击叉号删除标签。
+        tagList.addEventListener("click", async function (event) {
+            const removeButton = event.target.closest(".profile-tag-delete");
+
+            if (!removeButton) {
+                return;
+            }
+
+            const chip = removeButton.closest("[data-profile-tag]");
+            removeButton.disabled = true;
+
+            try {
+                await postForm(chip.dataset.deleteUrl);
+                chip.remove();
+
+                // 删除后如果不足 10 个标签，重新启用加号按钮。
+                addTagButton.disabled = false;
+                syncEmptyTagMessage();
             } catch (error) {
-                button.disabled = false;
+                removeButton.disabled = false;
                 window.alert(error.message);
             }
         });
-        document.getElementById("open-password-modal")
-            ?.addEventListener("click", function () {
-                document.getElementById("password-form").reset();
-                document.getElementById("password-error").textContent = "";
+    }
 
-                const modal = new bootstrap.Modal(
-                    document.getElementById("passwordModal")
-                );
-                modal.show();
-            });
+    // ---------------------------------------------------------------------
+    // 修改密码：保留现有弹窗和 AJAX 接口。
+    // ---------------------------------------------------------------------
+    const openPasswordButton = document.getElementById("open-password-modal");
+    const passwordForm = document.getElementById("password-form");
+    const confirmPasswordButton = document.getElementById("confirm-password");
 
-        //发送ajax
-        document.getElementById("confirm-password")
-            .addEventListener("click", function () {
-                const form = document.getElementById("password-form");
-                const formData = new FormData(form);
+    if (openPasswordButton && passwordForm) {
+        openPasswordButton.addEventListener("click", function () {
+            passwordForm.reset();
+            document.getElementById("password-error").textContent = "";
 
-                fetch("/profile/password/", {
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById("passwordModal")
+            ).show();
+        });
+    }
+
+    if (passwordForm && confirmPasswordButton) {
+        async function submitPassword(event) {
+            event.preventDefault();
+
+            const errorBox = document.getElementById("password-error");
+            errorBox.textContent = "";
+            confirmPasswordButton.disabled = true;
+
+            try {
+                const response = await fetch(profilePasswordUrl, {
                     method: "POST",
-                    body: formData
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (!data.success) {
-                            document.getElementById("password-error")
-                                .textContent = data.errors || data.error || "密码修改失败";
-                            return;
-                        }
-                        alert("密码修改成功");
-                        const modalElement = document.getElementById("passwordModal");
-                        const modal = bootstrap.Modal.getInstance(modalElement);
-                        modal.hide();
-                        form.reset();
-                    });
-            });
-    });
+                    body: new FormData(passwordForm),
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                    credentials: "same-origin",
+                });
 
+                const data = await readJson(response);
+
+                if (!response.ok || !data.success) {
+                    throw new Error(getErrorMessage(data));
+                }
+
+                bootstrap.Modal.getOrCreateInstance(
+                    document.getElementById("passwordModal")
+                ).hide();
+
+                passwordForm.reset();
+                window.alert("密码修改成功");
+            } catch (error) {
+                errorBox.textContent = error.message;
+            } finally {
+                confirmPasswordButton.disabled = false;
+            }
+        }
+
+        // 点击弹窗“确认”按钮时提交。
+        confirmPasswordButton.addEventListener("click", submitPassword);
+
+        // 在密码表单中按 Enter 时也可以提交。
+        passwordForm.addEventListener("submit", submitPassword);
+    }
+});
 </script>
 {% endblock %}
