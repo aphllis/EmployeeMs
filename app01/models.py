@@ -11,6 +11,7 @@ from django.contrib.auth import get_backends
 
 from app01.utils.shared_paths import build_display_share_path
 
+
 # Create your models here.
 class Department(models.Model):
     """部门表"""
@@ -273,9 +274,10 @@ class Project(models.Model):
             raise ValidationError({"planned_end": "计划结束日期不能早于计划开始日期"})
         # 已签约项目必须有实际签约日期，不能用建档日期代替。
         if self.business_stage == "contracted" and not self.contract_signed_at:
-            raise ValidationError({
-                "contract_signed_at": "已签约项目必须填写合同签订日期"
-            })
+            raise ValidationError(
+                {"contract_signed_at": "已签约项目必须填写合同签订日期"}
+            )
+
     def __str__(self):
         return f"{self.project_code} - {self.name}"
 
@@ -357,45 +359,39 @@ class ProjectResource(models.Model):
     @property
     def display_path(self):
         """显示共享盘根目录与项目实际相对路径的组合。"""
-        return build_display_share_path(self.share_root,self.relative_path)
+        return build_display_share_path(self.share_root, self.relative_path)
+
     def __str__(self):
         return f"{self.project.project_code} - {self.display_name}"
 
+
 class ProjectPathTemplate(models.Model):
-    """ 公司级目录规则，保存规则，不代表磁盘上已创建该目录"""
-    name=models.CharField(verbose_name="模版名称",max_length=128)
-    category=models.CharField(
+    """公司级目录规则，保存规则，不代表磁盘上已创建该目录"""
+
+    name = models.CharField(verbose_name="模版名称", max_length=128)
+    category = models.CharField(
         verbose_name="资料类别",
         max_length=24,
         choices=ProjectResource.CATEGORY_CHOICES,
     )
-    resource_type=models.CharField(
+    resource_type = models.CharField(
         verbose_name="资源类型",
         max_length=12,
         choices=ProjectResource.RESOURCE_TYPE_CHOICES,
         default="folder",
     )
-    share_root=models.CharField(
-        verbose_name="共享盘",
-        max_length=24,
-        choices=ProjectResource.SHARE_ROOT_CHOICES
+    share_root = models.CharField(
+        verbose_name="共享盘", max_length=24, choices=ProjectResource.SHARE_ROOT_CHOICES
     )
 
     # 项目目录内部相对路径，例如03_图纸目录
     # 应用模版时，系统在前面加上项目编号
-    relative_path=models.CharField(
-        verbose_name="项目内相对路径",
-        max_length=500
-    )
-    note=models.CharField(
-        verbose_name="说明",
-        max_length=255,
-        blank=True
-    )
-    sort_order=models.PositiveIntegerField(verbose_name="显示顺序",default=0)
-    is_active=models.BooleanField(verbose_name="启用",default=True)
+    relative_path = models.CharField(verbose_name="项目内相对路径", max_length=500)
+    note = models.CharField(verbose_name="说明", max_length=255, blank=True)
+    sort_order = models.PositiveIntegerField(verbose_name="显示顺序", default=0)
+    is_active = models.BooleanField(verbose_name="启用", default=True)
 
-    created_by=models.ForeignKey(
+    created_by = models.ForeignKey(
         "Account",
         verbose_name="创建账号",
         on_delete=models.SET_NULL,
@@ -403,17 +399,18 @@ class ProjectPathTemplate(models.Model):
         blank=True,
         related_name="created_project_path_templates",
     )
-    created_at=models.DateTimeField(auto_now_add=True)
-    updated_at=models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering=["sort_order","name","id"]
-        constraints=[
+        ordering = ["sort_order", "name", "id"]
+        constraints = [
             models.UniqueConstraint(
-                fields=["share_root","relative_path"],
+                fields=["share_root", "relative_path"],
                 name="uniq_path_tpl_root_path",
             ),
         ]
+
     def __str__(self):
         return f"{self.name} - {self.relative_path}"
 
@@ -519,9 +516,11 @@ class TaskManage(models.Model):
     def __str__(self):
         return self.title
 
+
 class TaskArtifact(models.Model):
     """员工登记的任务成果路径；只记录位置，不上传文件"""
-    task=models.ForeignKey(
+
+    task = models.ForeignKey(
         TaskManage,
         verbose_name="所属任务",
         on_delete=models.PROTECT,
@@ -561,7 +560,7 @@ class TaskArtifact(models.Model):
 
     def __str__(self):
         return f"{self.task.title} - {self.display_name}"
-    
+
 
 class TaskProgressLog(models.Model):
     """任务进度日志，不覆盖之前的说明"""
@@ -588,7 +587,7 @@ class TaskProgressLog(models.Model):
     progress = models.PositiveSmallIntegerField(verbose_name="提交后的进度")
     note = models.TextField(verbose_name="进度说明")
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
         ordering = ["-created_at", "-id"]
 
@@ -777,12 +776,12 @@ class ProfileInfo(models.Model):
     nickname = models.CharField(verbose_name="昵称", max_length=32, unique=True)
     signature = models.CharField(verbose_name="个性签名", max_length=128, blank=True)
 
-    introduction=models.TextField(
+    introduction = models.TextField(
         verbose_name="个人简介",
         blank=True,
         default="",
     )
-    
+
     # 多对一外键
     department = models.ForeignKey(
         "Department",
@@ -807,26 +806,29 @@ class ProfileInfo(models.Model):
     )
     email = models.CharField(verbose_name="邮箱", max_length=64, null=True, blank=True)
 
+
 class ProfileTag(models.Model):
     """员工个人主页自定义标签"""
-    profile_info=models.ForeignKey(
+
+    profile_info = models.ForeignKey(
         ProfileInfo,
         on_delete=models.CASCADE,
         related_name="tags",
         verbose_name="所属个人资料",
     )
-    name=models.CharField(verbose_name="标签名称",max_length=20)
-    created_at=models.DateTimeField(auto_now_add=True)
+    name = models.CharField(verbose_name="标签名称", max_length=20)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering=["id"]
-        constraints=[
-            #同一员工不能重复同名标签
+        ordering = ["id"]
+        constraints = [
+            # 同一员工不能重复同名标签
             models.UniqueConstraint(
-                fields=["profile_info","name"],
+                fields=["profile_info", "name"],
                 name="uniq_profile_tag_name",
             )
         ]
+
     def __str__(self):
         return self.name
 
@@ -890,3 +892,79 @@ class Account(models.Model):
         return self.username
 
 
+class AccountNotificationPreference(models.Model):
+    """每个账号一份通知偏好设置"""
+
+    account = models.OneToOneField(
+        Account,
+        on_delete=models.CASCADE,
+        related_name="notification_preference",
+        verbose_name="登录账号",
+    )
+    user_message_enabled = models.BooleanField("用户消息通知", default=True)
+    system_message_enabled = models.BooleanField("系统消息通知", default=True)
+    task_reminder_enabled = models.BooleanField("待办任务通知", default=True)
+    updated_at = models.DateTimeField("更新时间", auto_now=True)
+
+    def __str__(self):
+        return f"{self.account.username}的通知偏好"
+
+
+class Article(models.Model):
+    """员工发布的技术分享，设计案列和成果介绍"""
+
+    CATEGORY_TECHNICAL = "technical"
+    CATEGORY_DESIGN_CASE = "design_case"
+    CATEGORY_SHOWCASE = "showcase"
+
+    CATEGORY_CHOICES = (
+        (CATEGORY_TECHNICAL, "技术分享"),
+        (CATEGORY_DESIGN_CASE, "设计案列"),
+        (CATEGORY_SHOWCASE, "成果展示"),
+    )
+
+    STATUS_DRAFT = "draft"
+    STATUS_PUBLISHED = "published"
+
+    STATUS_CHOICES = ((STATUS_DRAFT, "草稿"), (STATUS_PUBLISHED, "已发布"))
+
+    author=models.ForeignKey(
+        Account,
+        on_delete=models.PROTECT,
+        related_name="articles",
+        verbose_name="作者"
+    )
+    project=models.ForeignKey(
+        Project,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="articles",
+        verbose_name="关联项目",
+    )
+    title=models.CharField("标题",max_length=160)
+    category=models.CharField(
+        "文章类别",
+        max_length=24,
+        choices=CATEGORY_CHOICES,
+    )
+    summary=models.CharField("摘要",max_length=300,blank=True)
+    content=models.TextField("正文")
+    status=models.CharField(
+        "发布状态",
+        max_length=16,
+        choices=STATUS_CHOICES,
+        default=STATUS_DRAFT
+    )
+    created_at=models.DateTimeField("创建时间",auto_now_add=True)
+    updated_at=models.DateTimeField("更新时间",auto_now=True)
+    published_at=models.DateTimeField("发布时间",null=True,blank=True)
+
+    class Meta:
+        ordering=["-published_at","-created_at"]
+        permissions=[
+            ("pubish_article","can publish articles")
+        ]
+
+    def __str__(self):
+        return self.title

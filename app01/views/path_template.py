@@ -22,14 +22,10 @@ def project_path_template_lst(req):
             | Q(relative_path__icontains=search)
             | Q(note__icontains=search)
         )
-    if queryset.exists():
-        page = Pagination(request=req, queryset=queryset, page_size=20)
-        page_queryset = page.page_queryset
-        page_str, goto_page_str = page.html()
-    else:
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
+
+    page = Pagination(request=req, queryset=queryset, page_size=20)
+    page_queryset = page.page_queryset
+    page_str, goto_page_str = page.html()
 
     account = get_current_account(req)
     return render(

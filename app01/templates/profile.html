@@ -103,10 +103,79 @@
                 </div>
                 <div class="card-body">
                     {% if active_tab == "articles" %}
-                    <div class="text-center text-muted py-5">
-                        <i class="bi bi-journal-text fs-1"></i>
-                        <p class="mt-3 mb-1">文章分享功能将在下一阶段接入</p>
-                        <small>可用于技术分享、设计案例和成果展示</small>
+                    <div class="profile-articles">
+                        <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3">
+                            <ul class="nav nav-pills">
+                                <li class="nav-item">
+                                    <a class="nav-link {% if article_view == 'home' %}active{% endif %}"
+                                    href="{% url 'profile' %}?tab=articles&view=home">
+                                        主页
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {% if article_view == 'mine' %}active{% endif %}"
+                                    href="{% url 'profile' %}?tab=articles&view=mine">
+                                        你发布的
+                                    </a>
+                                </li>
+                            </ul>
+
+                            {% if article_view == "mine" and can_add_article %}
+                            <a class="btn btn-primary btn-sm" href="{% url 'article_add' %}">
+                                <i class="bi bi-plus-lg"></i> 写文章
+                            </a>
+                            {% endif %}
+                        </div>
+
+                        <form method="get" action="{% url 'profile' %}" class="page-search mb-3">
+                            <input type="hidden" name="tab" value="articles">
+                            <input type="hidden" name="view" value="{{ article_view }}">
+                            <input type="search"
+                                class="form-control"
+                                name="q"
+                                value="{{ article_search }}"
+                                placeholder="搜索标题、摘要或作者"
+                                aria-label="搜索文章">
+                            <button class="btn btn-outline-primary" type="submit">搜索</button>
+                        </form>
+
+                        {% if article_page %}
+                            {% for article in article_queryset %}
+                            <article class="article-feed-item">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <h2 class="h5 mb-1">
+                                        <a href="{% url 'article_detail' article_id=article.pk %}">
+                                            {{ article.title }}
+                                        </a>
+                                    </h2>
+                                    {% if article.status == "draft" %}
+                                        <span class="badge text-bg-secondary">草稿</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="small text-muted mb-2">
+                                    {{ article.author.profile_info.nickname }}
+                                    · {{ article.get_category_display }}
+                                    · {{ article.updated_at|date:"Y-m-d" }}
+                                </div>
+
+                                <p class="mb-0">{{ article.summary|default:article.content|truncatechars:220 }}</p>
+                            </article>
+                            {% empty %}
+                            <div class="text-center text-muted py-5">没有找到文章。</div>
+                            {% endfor %}
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-3">
+                                <ul class="pagination mb-0">
+                                    {{ page_str }}
+                                </ul>
+
+                                <ul class="pagination mb-0">
+                                    {{ goto_page_str }}
+                                </ul>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-warning mb-0">当前账号没有查看文章的权限。</div>
+                        {% endif %}
                     </div>
                     {% elif active_tab == "projects" %}
                     <div class="row g-3">
@@ -142,65 +211,173 @@
                         {% endfor %}
                     </div>
                     {% elif active_tab == "settings" %}
-                    <div class="card">
-                        <div class="card-body">   
-                            <form method="post" action="{% url 'profile' %}?tab=settings">
-                                {% csrf_token %}
-                                <div class="mb-3">
-                                    <label class="form-label">昵称</label>
-                                    {{ form.nickname }}
-                                    {% for error in form.nickname.errors %}
-                                    <div class="text-danger">
-                                        {{error}}
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">账号名</label>
-                                    <input type="text" class="form-control" value="{{current_account.username}}" disabled>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">所属部门</label>
-                                    <input type="text" class="form-control"
-                                        value="{{employee.department.title|default:'未分配'}}" disabled>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">职位</label>
-                                    <input type="text" class="form-control" value="{{employee.position|default:'未设置'}}"
-                                        disabled>
-                                </div>
-                                <div class="mb-3" data-settings-field="signature">
-                                    <label class="form-label" >个性签名</label>
-                                    {{ form.signature }}
-                                    {% for error in form.signature.errors %}
-                                    <div class="text-danger">
-                                        {{ error }}
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                                <div class="mb-3" data-settings-field="introduction">
-                                    <label class="form-label" for="{{ form.introduction.id_for_label }}">
-                                        个人简介
-                                    </label>
-                                    {{ form.introduction }}
-                                    {% for error in form.introduction.errors %}
-                                        <div class="text-danger">{{ error }}</div>
-                                    {% endfor %}
-                                </div>
-                                <button type="submit" class="btn btn-primary">保存修改</button>
-                            </form>
-                            <hr>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h6 class="mb-1">账号安全</h6>
-                                    <span class="text-muted">
-                                        定期修改密码可以提高账号安全
-                                    </span>
-                                </div>
-                                <!-- <a href="/profile/password/" class="btn btn-outline-primary">修改密码</a> -->
-                                <button type="button" class="btn btn-outline-primary" id="open-password-modal">修改密码</button>
+                    <div class="profile-settings-layout">
+                        <nav class="profile-settings-nav" aria-label="个人设置分类">
+                            <a href="{% url 'profile' %}?tab=settings&section=basic"
+                            class="{% if settings_section == 'basic' %}active{% endif %}" title="维护个人主页上展示的资料">
+                            <i class="bi bi-person"></i>
+                            基本设置
+                            </a>
+                            <a href="{% url 'profile' %}?tab=settings&section=security"
+                            class="{% if settings_section == 'security' %}active{% endif %}" title="管理密码和已验证的联系方式">
+                            <i class="bi bi-shield-lock"></i>
+                            安全设置
+                            </a>
+                            <a href="{% url 'profile' %}?tab=settings&section=notifications"
+                            class="{% if settings_section == 'notifications' %}active{% endif %}" title="选择希望在个人中心接收的提醒">
+                            <i class="bi bi-bell"></i>
+                            新消息通知
+                            </a>
+                        </nav>
+                        
+                        <div class="profile-settings-panel">
+                            {% if settings_section == 'basic' %}
+                            <section>
+                                <form action="{% url 'profile' %}?tab=settings&section=basic">
+                                    {% csrf_token %}
+                                    <div class="profile-settings-grid">
+                                        <div class="profile-settings-field">
+                                            <label for="{{ form.nickname.id_for_label }} " class="form-label">
+                                                昵称
+                                            </label>
+                                            {{ form.nickname }}
+                                            {% for error in form.nickname.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
 
-                            </div>
+                                        <div class="profile-settings-field">
+                                            <label class="form-label">邮箱</label>
+                                            <div class="form-control-plaintext">
+                                                {% if current_account.email %}
+                                                    {{ current_account.email }}
+                                                    {% if current_account.email_verified %}
+                                                        <span class="badge text-bg-success ms-1">已验证</span>
+                                                    {% else %}    
+                                                        <span class="badge text-bg-warning ms-1">待验证</span>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="text-muted">尚未绑定</span>
+                                                {% endif %}
+                                                <a href="{% url 'profile' %}?tab=settings&section=security" title="前往安全设置管理邮箱">
+                                                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+
+                                        <div class="profile-settings-field">
+                                            <label for="{{ form.signature.id_for_label }}" class="form-label">
+                                                个性签名
+                                            </label>
+                                            {{ form.signature }}
+                                            {% for error in form.signature.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+
+                                        <div class="profile-setting-field profile-setting-field-wide">
+                                            <label for="{{ form.introduction.id_for_label }}">
+                                                个人简介
+                                            </label>
+                                            {{ form.introduction }}
+                                            {% for error in form.introduction.errors %}
+                                            <div class="text-danger small">{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary mt-3">更新基本设置</button>
+                                </form>
+                            </section>
+
+                            {% elif settings_section == 'security' %}
+                            <section>
+                                <div class="profile-security-row">
+                                    <div>
+                                        <div class="fw-semibold">账号密码</div>
+                                        <div class="small text-muted">定期更新密码有助于账号安全</div>
+                                    </div>
+                                    <button type="button" class="btn btn-link p-0 text-decoration-none" id="open-password-modal">
+                                        修改
+                                    </button>
+                                </div>
+
+                                <div class="profile-security-row">
+                                    <div>
+                                        <div class="fw-semibold">绑定</div>
+                                        <div class="small text-muted">
+                                            {% if current_account.email %}
+                                                {{ current_account.email }}
+                                                {% if current_account.email_verified %}·已验证{% else %}·尚未验证{% endif %}
+                                            {% else %}
+                                                尚未绑定邮箱
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <!-- 下阶段接入"发送验证码"和"验证绑定"接口后，再启用此按钮 -->
+                                     <button type="button" class="btn btn-link p-0 text-decoration-none" disabled>
+                                        {% if current_account.email %}更换{% else %}绑定{% endif %}
+                                     </button>
+                                </div>
+                                <div class="profile-security-row">
+                                    <div>
+                                        <div class="fw-semibold">绑定</div>
+                                        <div class="small text-muted">
+                                            {% if current_account.phone %}
+                                                {{ current_account.phone }}
+                                                {% if current_account.phone_verified %}· 已验证{% else %}· 尚未验证{% endif %}
+                                            {% else %}
+                                                尚未绑定手机号
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <!-- 短信服务未配置前不要提供一个看似成功、实际未验证的绑定入口。 -->
+                                    <button type="button" class="btn btn-link p-0 text-decoration-none" disabled>
+                                        {% if current_account.phone %}更换{% else %}绑定{% endif %}
+                                    </button>
+                                </div>
+                            </section>
+
+                            {% elif setting_section == 'notifications' %}
+                            <section>
+                                {# 下阶段接入通知偏好模型和保存接口后，在此处展开开关 #}
+                                <div class="alert alert-light border mb-0">
+                                    <div id="notification-preferences"
+                                        data-url="{% url 'notification_preference_update' %}">
+                                        {% csrf_token %}
+
+                                        {% for item in notification_items %}
+                                        <div class="notification-setting-row">
+                                            <div class="notification-setting-description">
+                                                <span class="notification-setting-icon">
+                                                    <i class="bi {{ item.icon }}"></i>
+                                                </span>
+                                                <div>
+                                                    <div class="fw-semibold">{{ item.label }}</div>
+                                                    <div class="small text-muted">{{ item.description }}</div>
+                                                </div>
+                                            </div>
+
+                                            <div class="notification-setting-control">
+                                                <span class="small"
+                                                    data-notification-status="{{ item.key }}">
+                                                    {% if item.enabled %}已开启{% else %}已关闭{% endif %}
+                                                </span>
+
+                                                <div class="form-check form-switch mb-0">
+                                                    <input class="form-check-input"
+                                                        type="checkbox"
+                                                        role="switch"
+                                                        data-notification-toggle
+                                                        data-key="{{ item.key }}"
+                                                        {% if item.enabled %}checked{% endif %}>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </section>
+                            {% endif %}
                         </div>
                     </div>
                     {% endif %}
@@ -796,6 +973,57 @@ document.addEventListener("DOMContentLoaded", function () {
         // 在密码表单中按 Enter 时也可以提交。
         passwordForm.addEventListener("submit", submitPassword);
     }
+
+    // ---------------------------------------------------------------------
+    // 通知偏好
+    // ---------------------------------------------------------------------
+    const notificationRoot = document.getElementById("notification-preferences");
+
+    if (notificationRoot) {
+    const csrfToken = notificationRoot.querySelector(
+        'input[name="csrfmiddlewaretoken"]'
+    ).value;
+
+    notificationRoot.querySelectorAll("[data-notification-toggle]").forEach((toggle) => {
+        toggle.addEventListener("change", async () => {
+            const previousValue = !toggle.checked;
+            toggle.disabled = true;
+
+            const body = new FormData();
+            body.set("key", toggle.dataset.key);
+            body.set("enabled", String(toggle.checked));
+
+            try {
+                const response = await fetch(notificationRoot.dataset.url, {
+                    method: "POST",
+                    body,
+                    credentials: "same-origin",
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken,
+                    },
+                });
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "保存通知设置失败");
+                }
+
+                const status = notificationRoot.querySelector(
+                    `[data-notification-status="${toggle.dataset.key}"]`
+                );
+                status.textContent = result.enabled ? "已开启" : "已关闭";
+            } catch (error) {
+                // 保存失败时恢复开关，保持界面与数据库一致。
+                toggle.checked = previousValue;
+                window.alert(error.message);
+            } finally {
+                toggle.disabled = false;
+            }
+        });
+    });
+}
 });
 </script>
 {% endblock %}

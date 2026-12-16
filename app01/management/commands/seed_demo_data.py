@@ -23,9 +23,11 @@ ROLE_NAMES = {
     "designer": "RegularEmployee",
 }
 
+
 # 自定义管理命令
 class Command(BaseCommand):
     help = "创建、更新或清理一组可重复运行的演示数据"
+
     # add_arguments() 是 Django 自定义管理命令的扩展方法，用来定义命令行可接受的参数。
     # 这里定义了一个可选开关 --clear，这段代码只是声明参数，不会执行删除。具体删除逻辑通常写在命令的 handle() 中
     # Django 调用这个方法时，会把命令行解析器 parser 传进来。它基于 Python 的 argparse。
@@ -35,12 +37,13 @@ class Command(BaseCommand):
             # 用户在命令行写了--clear，解析结果就是True,否则是False
             action="store_true",
             # 显示在命令帮助说明里的文字
-            help="只删除演示命名空间的数据，不生成新数据"
+            help="只删除演示命名空间的数据，不生成新数据",
         )
+
     def handle(self, *args, **options):
         if options["clear"]:
             self._clear_demo_data()
-            return 
+            return
         # 密码从项目.env 或容器环境变量获取，不写入代码和命令输出
         demo_password = config("DEMO_SEED_PASSWORD", default="")
         if len(demo_password) < 8:
@@ -344,6 +347,68 @@ class Command(BaseCommand):
                 {"status": status},
             )
 
+        # 演示文章使用稳定的键关联作者和项目，重复运行时更新原记录。
+        article_specs = {
+            "design_decisions": {
+                "author": "designer",
+                "title": "[DEMO-SEED] 设计方案如何形成可追溯的决策记录",
+                "category": models.Article.CATEGORY_TECHNICAL,
+                "summary": "整理设计方案讨论、依据和变更记录的方法。",
+                "content": (
+                    "设计方案评审时，应记录问题、决策依据、责任人和后续动作。\n"
+                    "这有助于团队成员理解方案为什么这样确定，也便于后续复核。"
+                ),
+                "project": "contracted",
+                "days_ago": 12,
+            },
+            "task_breakdown": {
+                "author": "manager",
+                "title": "[DEMO-SEED] 项目负责人如何拆解阶段任务",
+                "category": models.Article.CATEGORY_DESIGN_CASE,
+                "summary": "从项目阶段目标拆解到可跟踪的任务。",
+                "content": (
+                    "先明确阶段交付物，再按专业和依赖关系拆分任务。\n"
+                    "任务需要有负责人、截止时间和可检查的完成标准。"
+                ),
+                "project": "contracted",
+                "days_ago": 8,
+            },
+            "business_records": {
+                "author": "business",
+                "title": "[DEMO-SEED] 工单、项目与回款信息如何关联",
+                "category": models.Article.CATEGORY_SHOWCASE,
+                "summary": "说明商务工单与项目台账之间的对应关系。",
+                "content": (
+                    "工单记录商务事项和状态，项目记录整体合同信息，"
+                    "回款记录实际到账。\n"
+                    "把三者关联起来后，才能按项目汇总合同额和累计到账。"
+                ),
+                "project": "proposal",
+                "days_ago": 4,
+            },
+        }
+        # 保存后的文章对象也放入字典，后续如需建立关联可直接使用。
+        articles = {}
+        for key, spec in article_specs.items():
+            articles[key] = self._upsert(
+                models.Article,
+                {
+                    # 作者和标题组成稳定查询条件，重复运行不会重复创建文章。
+                    "author": accounts[spec["author"]],
+                    "title": spec["title"],
+                },
+                {
+                    "category": spec["category"],
+                    "summary": f"{DEMO_TAG}|article|{key}|{spec['summary']}",
+                    "content": spec["content"],
+                    "project": projects[spec["project"]],
+                    "status": models.Article.STATUS_PUBLISHED,
+                    # 使用相对当前日期的发布时间，让演示列表看起来有时间先后。
+                    "published_at": timezone.now()
+                    - timedelta(days=spec["days_ago"]),
+                },
+            )
+
         # 项目到账ProjectPayment
         # 实际到账记录总和为 40 万；低于演示项目的合同金额 120 万。
         first_payment_month = max(1, today.month - 2)
@@ -505,9 +570,7 @@ class Command(BaseCommand):
                 )
                 task_ids = list(demo_tasks.values_list("pk", flat=True))
 
-                demo_orders = models.Order.objects.filter(
-                    oid__startswith="DEMO-ORD-"
-                )
+                demo_orders = models.Order.objects.filter(oid__startswith="DEMO-ORD-")
                 order_ids = list(demo_orders.values_list("pk", flat=True))
 
                 demo_projects = models.Project.objects.filter(
@@ -568,10 +631,13 @@ class Command(BaseCommand):
                         continue
                     deleted_count += template.delete()[0]
 
+                # 清理文章要早于演示账号；文章作者外键会保护账号记录。
+                deleted_count += models.Article.objects.filter(
+                    summary__startswith=f"{DEMO_TAG}|article|"
+                ).delete()[0]
+                
                 # 删除演示账号前，所有由它们登记或创建的演示业务记录 已经处理完毕。ProfileInfo 会随 Account 级联删除。
-                demo_usernames = [
-                    f"demo_seed_{key}" for key in ROLE_NAMES
-                ]
+                demo_usernames = [f"demo_seed_{key}" for key in ROLE_NAMES]
                 deleted_count += models.Account.objects.filter(
                     username__in=demo_usernames
                 ).delete()[0]
@@ -628,9 +694,11 @@ class Command(BaseCommand):
                 "清理失败：有数据库记录仍引用演示数据，本次删除已整体回滚。"
                 "请检查是否有非演示任务、工单或项目引用了演示员工、工单或项目。"
             ) from exc
-        
+
         self.stdout.write(
-            self.style.SUCCESS(f"演示数据清理完成，共删除数据库记录 {deleted_count} 条。")
+            self.style.SUCCESS(
+                f"演示数据清理完成，共删除数据库记录 {deleted_count} 条。"
+            )
         )
 
         if retained_template_count:
@@ -650,4 +718,3 @@ class Command(BaseCommand):
         self.stdout.write(
             "本操作只处理数据库演示记录，不删除头像文件或共享盘中的文件。"
         )
-        

@@ -41,17 +41,13 @@ def account_lst(req):
     }
 
     queryset, sort_context = apply_sorting(req, queryset, sort_fields)
-    if queryset.exists():
-        query_obj = Pagination(request=req, queryset=queryset)
-        page_queryset = query_obj.page_queryset
-        page_str, goto_page_str = query_obj.html()[0], query_obj.html()[1]
-        search_data = search_data
-        goto_page = query_obj.goto_page
-    else:
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
-        goto_page = ""
+
+    query_obj = Pagination(request=req, queryset=queryset)
+    page_queryset = query_obj.page_queryset
+    page_str, goto_page_str = query_obj.html()[0], query_obj.html()[1]
+    search_data = search_data
+    goto_page = query_obj.goto_page
+
     # 一般是通过request.user.has_perm(...)判断授权情况，但是因为account是自定义的，不是django的user，
     # 所以request.user拿不到真正的当前管理员，因此利用session保存的info中的id信息找到当前登录管理员
     current_account = get_current_account(req)

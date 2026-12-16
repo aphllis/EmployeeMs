@@ -404,10 +404,114 @@ td .employment-status-dot.is-resigned {
     min-width: 7rem;
 }
 
+/* 个人设置内部采用左侧分类、右侧内容，和外层横向主导航形成层级。 */
+.profile-settings-layout {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1.5rem;
+    min-height: 28rem;
+}
+
+.profile-settings-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-right: 1rem;
+    border-right: 1px solid var(--card-border);
+}
+
+.profile-settings-nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.55rem;
+    color: var(--text-main);
+}
+
+.profile-settings-nav a:hover {
+    background: #f3f6fa;
+}
+
+.profile-settings-nav a.active {
+    color: var(--bs-primary);
+    background: #eaf2ff;
+    font-weight: 600;
+}
+
+.profile-settings-panel {
+    min-width: 0;
+    padding: 0.25rem 0.5rem;
+}
+
+.profile-setting-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+}
+
+.profile-setting-field {
+    min-width: 0;
+    max-width: 34rem;
+}
+
+.profile-setting-field-wide {
+    grid-column: 1 / -1;
+    max-width: 48rem;
+}
+
+.profile-setting-field textarea {
+    min-height: 7rem;
+}
+
+.profile-security-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--card-border);
+}
+
 /* 加号创建标签时，输入框作为标签列表中的一项显示 */
-#profile-tags > .profile-inline-editor {
+#profile-tags>.profile-inline-editor {
     width: min(100%, 16rem);
     flex: 1 1 10rem;
+}
+
+/* 消息通知偏好样式 */
+.notification-setting-row,
+.notification-setting-description,
+.notification-setting-control {
+    display: flex;
+    align-items: center;
+}
+
+.notification-setting-row {
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.notification-setting-description {
+    gap: 0.8rem;
+    min-width: 0;
+}
+
+.notification-setting-icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 2.5rem;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--bs-primary);
+    background: #eaf2ff;
+}
+
+.notification-setting-control {
+    gap: 0.75rem;
 }
 
 /* 移动端响应式样式 */
@@ -443,5 +547,40 @@ td .employment-status-dot.is-resigned {
 
     .profile-card {
         margin-bottom: 0.5rem;
+    }
+     .profile-settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    /* 小屏时将竖向子导航改为可横向滚动的标签栏。 */
+    .profile-settings-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 0 0 0.5rem;
+        border-right: 0;
+        border-bottom: 1px solid var(--card-border);
+    }
+
+    .profile-settings-nav a {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .profile-setting-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .profile-setting-field-wide {
+        grid-column: auto;
+    }
+
+    .profile-security-row {
+        align-items: flex-start;
+    }
+    
+    /* 消息通知偏好 */
+     .notification-setting-row {
+        align-items: flex-start;
     }
 }

@@ -45,6 +45,8 @@ class Pagination(object):
         page_size: int = 10,
         plus: int = 5,
     ):
+        
+
         """
         Parameters
         ----------
@@ -224,3 +226,8 @@ class Pagination(object):
             ((item,) for item in page_str_total),
         )
         return [page_str, gotopage_str]
+
+
+
+
+

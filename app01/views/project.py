@@ -46,15 +46,11 @@ def project_lst(req):
             | Q(name__icontains=search)
             | Q(customer_name__icontains=search)
         )
+        
+    page = Pagination(request=req, queryset=queryset, page_size=10)
+    page_queryset = page.page_queryset
+    page_str, goto_page_str = page.html()
 
-    if queryset.exists():
-        page = Pagination(request=req, queryset=queryset, page_size=10)
-        page_queryset = page.page_queryset
-        page_str, goto_page_str = page.html()
-    else:
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
     return render(
         req,
         "project_lst.html",

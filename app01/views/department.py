@@ -29,16 +29,11 @@ def department_lst(req):
         "is_active": "is_active",
     }
     queryset, sort_context = apply_sorting(req, queryset, allowed_fields)
-    if queryset.exists():
-        page_object = Pagination(request=req, queryset=queryset)
-        page_queryset = page_object.page_queryset
-        page_str, goto_page_str = page_object.html()
-        start_index = page_object.start
-    else:
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
-        start_index = 0
+
+    page_obj = Pagination(request=req, queryset=queryset)
+    page_queryset = page_obj.page_queryset
+    page_str, goto_page_str = page_obj.html()
+    start_index = page_obj.start
 
     context = {
         "queryset": page_queryset,

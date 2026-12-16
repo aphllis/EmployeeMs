@@ -7,9 +7,11 @@ from django.db.models import Q
 from django.db import transaction
 from django.urls import reverse
 
+
 from app01 import models
 from app01.utils.permission import get_current_account
 from app01.utils.project_access import visible_projects_for
+from app01.utils.pagination import Pagination
 from app01.utils.form import (
     ProfileInfoForm,
     AccountChangePasswordForm,
@@ -44,10 +46,16 @@ def profile(req):
     if active_tab not in {"articles", "projects", "settings"}:
         active_tab = "articles"
 
+    # 只接受已知的分类，避免url参数变成任意模版
+    settings_section = req.GET.get("section", "basic")
+    if settings_section not in {"basic", "security", "notifications"}:
+        settings_section = "basic"
+
     profile_info, _ = _get_or_create_profile_info(current_account)
+
     # 默认空结果，避免进入其他标签时额外查询项目。
     projects = models.Project.objects.none()
-
+    notification_items = []
     if active_tab == "projects":
         # 个人主页只展示本人作为项目负责人的项目，
         # 或本人作为执行员工参与任务所属的项目。
@@ -63,6 +71,59 @@ def profile(req):
             .distinct()
             .order_by("-updated_at", "-id")
         )
+    if active_tab == "settings" and settings_section == "notifications":
+            preferences, _ = models.AccountNotificationPreference.objects.get_or_create(
+                account=current_account
+            )
+            notification_items = [
+                {
+                    "key": "username_message_enabled",
+                    "label": "用户消息",
+                    "description": "员工之间的留言和回复",
+                    "icon": "bi-chat-dots",
+                    "enabled": preferences.user_message_enabled,
+                },
+                {
+                    "key": "system_messages_enabled",
+                    "label": "系统消息",
+                    "description": "账号、安全和平台公告",
+                    "icon": "bi-megaphone",
+                    "enabled": preferences.system_messages_enabled,
+                },
+                {
+                    "key": "task_reminders_enabled",
+                    "label": "待办任务",
+                    "description": "任务分配、截止日期和进度提醒",
+                    "icon": "bi-list-check",
+                    "enabled": preferences.task_reminders_enabled,
+                },
+            ]
+    article_view=req.GET.get("view","home")
+    if article_view not in {"home","mine"}:
+        article_view="home"
+    article_search=req.GET.get("q","").strip()
+    article_obj=None
+    can_add_article=current_account.has_perm("app01.add_article")
+    if active_tab == "articles" and current_account.has_perm("app01.view_article"):
+        articles=models.Article.objects.select_related("author","project")
+
+        if article_view == "mine":
+            # 自己的页面可以看见草稿和已发布文章
+            article=articles.filter(author=current_account)
+        else:
+            # 企业主页只会公开已发布文章
+            article=article.filter(status=models.Article.STATUS_PUBLISHED)
+        if article_search:
+            articles=articles.filter(
+                Q(title__icontains=article_search)
+                |Q(summary__icontains=article_search)
+                |Q(content__icontains=article_search)
+                |Q(author__username__icontains=article_search)
+                |Q(author__profile_info__nickname__icontains=article_search)
+            )
+        article_obj=Pagination(req,queryset=articles)
+        article_queryset=article_obj.page_queryset
+        page_str,goto_page_str=article_obj.html()
     if req.method == "GET":
         form = ProfileInfoForm(instance=profile_info)
     else:
@@ -70,7 +131,7 @@ def profile(req):
         if form.is_valid():
             form.save()
             # redirect 页面重定向，刷新时执行get，render刷新页面会继续执行post提交
-            return redirect("/profile/?tab=settings")
+            return redirect("/profile/?tab=settings&section=basic")
 
     content = {
         "current_account": current_account,
@@ -81,13 +142,19 @@ def profile(req):
         "password_form": AccountChangePasswordForm(),
         "avatar_form": AvatarUploadForm(),
         "active_tab": active_tab,
+        "settings_section": settings_section,
         "projects": projects,
         "profile_tags": profile_info.tags.all(),
         "tag_form": ProfileTagForm(),
+        "notification_items":notification_items,
+        "article_view":article_view,
+        "article_search":article_search,
+        "article_queryset":article_queryset,
+        "page_str":page_str,
+        "goto_page_str":goto_page_str,
+        "can_add_article":can_add_article
     }
     return render(req, "profile.html", content)
-
-
 
 @require_POST
 def change_password(req):
@@ -106,7 +173,6 @@ def change_password(req):
     for field_errors in form.errors.values():
         errors.extend(field_errors)
     return JsonResponse({"success": False, "errors": ";".join(errors)}, status=400)
-
 
 
 @require_POST
@@ -222,7 +288,9 @@ def profile_tag_add(req):
             pk=profile_info.pk
         )
         if profile_info.tags.count() >= 10:
-            return JsonResponse({"success": False, "error": "最多添加10个标签"},status=400)
+            return JsonResponse(
+                {"success": False, "error": "最多添加10个标签"}, status=400
+            )
         tag, created = models.ProfileTag.objects.get_or_create(
             profile_info=profile_info, name=name
         )
@@ -238,7 +306,7 @@ def profile_tag_add(req):
                 "id": tag.pk,
                 "name": tag.name,
                 "delete_url": reverse("profile_tag_delete", kwargs={"tag_id": tag.pk}),
-                "edit_url":reverse('profile_tag_update',kwargs={'tag_id':tag.pk}),
+                "edit_url": reverse("profile_tag_update", kwargs={"tag_id": tag.pk}),
             },
             "tag_count": profile_info.tags.count(),
             "max_tags": 10,
@@ -275,10 +343,14 @@ def profile_tag_update(req, tag_id):
         )
 
     new_name = form.cleaned_data["name"]
-    duplicate = models.ProfileTag.objects.filter(
-        profile_info=tag.profile_info,
-        name=new_name,
-    ).exclude(pk=tag.pk).exists()
+    duplicate = (
+        models.ProfileTag.objects.filter(
+            profile_info=tag.profile_info,
+            name=new_name,
+        )
+        .exclude(pk=tag.pk)
+        .exists()
+    )
 
     if duplicate:
         return JsonResponse(
@@ -293,19 +365,54 @@ def profile_tag_update(req, tag_id):
 
 
 @require_POST
-def profile_tag_delete(req,tag_id):
+def profile_tag_delete(req, tag_id):
     """只允许删除当前账号个人名片下的标签"""
-    account=get_current_account(req)
+    account = get_current_account(req)
     if not account or not account.is_active:
         req.session.flush()
         return JsonResponse(
             {"success": False, "error": "账号不存在或已禁用"},
             status=403,
         )
-    tag=get_object_or_404(
-        models.ProfileTag,
-        pk=tag_id,
-        profile_info__account=account
-    )
+    tag = get_object_or_404(models.ProfileTag, pk=tag_id, profile_info__account=account)
     tag.delete()
-    return JsonResponse({"success":True})
+    return JsonResponse({"success": True})
+
+
+
+@require_POST
+def notification_preference_update(request):
+    """消息通知偏好保存"""
+    account = get_current_account(request)
+    if not account or not account.is_active:
+        return JsonResponse(
+            {"success": False, "error": "账号不存在或已禁用"},
+            status=403,
+        )
+
+    allowed_fields = {
+        "user_messages_enabled",
+        "system_messages_enabled",
+        "task_reminders_enabled",
+    }
+    field_name = request.POST.get("key")
+    raw_value = request.POST.get("enabled")
+
+    if field_name not in allowed_fields or raw_value not in {"true", "false"}:
+        return JsonResponse(
+            {"success": False, "error": "通知设置参数无效"},
+            status=400,
+        )
+
+    preferences, _ = models.AccountNotificationPreference.objects.get_or_create(
+        account=account
+    )
+    setattr(preferences, field_name, raw_value == "true")
+    preferences.save(update_fields=[field_name, "updated_at"])
+
+    return JsonResponse({
+        "success": True,
+        "key": field_name,
+        "enabled": getattr(preferences, field_name),
+    })
+

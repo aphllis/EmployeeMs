@@ -29,18 +29,11 @@ def position_lst(req):
         "is_active": "is_active",
     }
     queryset, sort_context = apply_sorting(req, queryset, allowed_fields)
-    if queryset.exists():
 
-        page_obj = Pagination(request=req, queryset=queryset)
-        page_queryset = page_obj.page_queryset
-        page_str, goto_page_str = page_obj.html()
-        goto_page = page_obj.goto_page
-    else:
-        # 搜索无结果或数据库中暂时没有职位时，不创建分页对象
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
-        goto_page = ""
+    page_obj = Pagination(request=req, queryset=queryset)
+    page_queryset = page_obj.page_queryset
+    page_str, goto_page_str = page_obj.html()
+    goto_page = page_obj.goto_page
 
     context = {
         "queryset": page_queryset,

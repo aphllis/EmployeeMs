@@ -79,14 +79,11 @@ def task_lst(req):
         queryset = queryset.filter(status=status)
     else:
         status = ""
-    if queryset.exists():
-        page = Pagination(request=req, queryset=queryset, page_size=10)
-        page_queryset = page.page_queryset
-        page_str, goto_page_str = page.html()
-    else:
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
+
+    page = Pagination(request=req, queryset=queryset, page_size=10)
+    page_queryset = page.page_queryset
+    page_str, goto_page_str = page.html()
+
     can_change_task = account.has_perm("app01.change_taskmanage")
     for task in page_queryset:
         can_edit_task = task.status not in (

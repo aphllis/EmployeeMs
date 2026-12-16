@@ -11,7 +11,7 @@ from django.contrib.auth.models import Group
 from app01 import models
 from app01.utils.bootstrap import BootstrapModelForm, BootstrapForm
 from app01.utils.shared_paths import normalize_relative_share_path
-
+from app01.utils.project_access import visible_projects_for
 
 class DepartModelForm(BootstrapModelForm):
     title = forms.CharField(label="部门名")
@@ -798,5 +798,29 @@ class EmployeeCreateForm(EmployeeModelForm):
         if password and confirm_password and password != confirm_password:
             self.add_error("confirm_password", "两次输入密码不一致")
         return cleaned_data
+
+
+class ArticleForm(BootstrapModelForm):
+    class Meta:
+        model = models.Article
+        fields = ["title", "category", "summary", "content", "project"]
+        widgets = {
+            "summary": forms.Textarea(attrs={"rows": 3}),
+            "content": forms.Textarea(
+                attrs={
+                    "rows": 14,
+                    "placeholder": "分享技术经验，设计巧思或成果说明",
+                }
+            ),
+        }
+
+    def __init__(self, *args, account,**kwargs):
+        super().__init__(*args, **kwargs)
+
+        # 只能把当前账号有权查看的项目关联到文章，避免通过表单泄露项目
+        self.fields["project"].queryset=(
+            visible_projects_for(account).order_by("project_code")
+        )
+        self.fields["project"].required=False
 
 

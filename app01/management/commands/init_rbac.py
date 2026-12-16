@@ -18,6 +18,7 @@ class Command(BaseCommand):
                 (models.Employee, ["view", "add", "change"]),
                 (models.Department, ["view", "add", "change"]),
                 (models.Position, ["view", "add", "change"]),
+                (models.Article,["view","add","change"])
             ],
             "BusinessAdmin": [
                 (models.Order, ["view", "add", "change"]),
@@ -34,12 +35,14 @@ class Command(BaseCommand):
                 (models.ProjectPayment, ["view"]),
                 (models.ProjectPathTemplate, ["view", "add", "change"]),
                 (models.TaskArtifact, ["view", "add"]),
+                (models.Article,["view","add","change"])
             ],
             "RegularEmployee": [
                 (models.Department, ["view"]),
                 (models.Position, ["view"]),
                 (models.ProjectPathTemplate, ["view"]),
                 (models.TaskArtifact, ["view", "add"]),
+                (models.Article,["view","add","change"])
             ],
             # 暂时保留旧组，清掉它的通用读取权限。
             # 后续应按具体业务范围给只读用户授权。

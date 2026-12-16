@@ -37,14 +37,11 @@ def employee_lst(req):
 
         queryset = queryset.filter(search_filter)
 
-    if queryset.exists():
-        page_obj = Pagination(request=req, queryset=queryset)
-        page_queryset = page_obj.page_queryset
-        page_str, goto_page_str = page_obj.html()
-    else:
-        page_queryset = []
-        page_str = ""
-        goto_page_str = ""
+
+    page_obj = Pagination(request=req, queryset=queryset)
+    page_queryset = page_obj.page_queryset
+    page_str, goto_page_str = page_obj.html()
+
 
     context = {
         "queryset": page_queryset,
