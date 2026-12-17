@@ -399,7 +399,7 @@ class Command(BaseCommand):
                 },
                 {
                     "category": spec["category"],
-                    "summary": f"{DEMO_TAG}|article|{key}|{spec['summary']}",
+                    "summary": f"article|{key}|{spec['summary']}",
                     "content": spec["content"],
                     "project": projects[spec["project"]],
                     "status": models.Article.STATUS_PUBLISHED,

@@ -115,10 +115,10 @@ def profile(req):
 
         if article_view == "mine":
             # 自己的页面可以看见草稿和已发布文章
-            article=articles.filter(author=current_account)
+            articles=articles.filter(author=current_account)
         else:
             # 企业主页只会公开已发布文章
-            article=article.filter(status=models.Article.STATUS_PUBLISHED)
+            articles=articles.filter(status=models.Article.STATUS_PUBLISHED)
         if article_search:
             articles=articles.filter(
                 Q(title__icontains=article_search)

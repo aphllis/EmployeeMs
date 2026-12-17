@@ -72,6 +72,7 @@
                         name="intent"
                         value="{{ action.value }}"
                     >{{ action.label }}</button>
+                    {% endfor %}
                 {% else %}
                     {# 普通表单使用此按钮 #}
                     <button class="btn btn-primary" type="submit">
