@@ -77,34 +77,40 @@ def profile(req):
             )
             notification_items = [
                 {
-                    "key": "username_message_enabled",
+                    "key": "user_message_enabled",
                     "label": "用户消息",
                     "description": "员工之间的留言和回复",
                     "icon": "bi-chat-dots",
                     "enabled": preferences.user_message_enabled,
                 },
                 {
-                    "key": "system_messages_enabled",
+                    "key": "system_message_enabled",
                     "label": "系统消息",
                     "description": "账号、安全和平台公告",
                     "icon": "bi-megaphone",
-                    "enabled": preferences.system_messages_enabled,
+                    "enabled": preferences.system_message_enabled,
                 },
                 {
-                    "key": "task_reminders_enabled",
+                    "key": "task_reminder_enabled",
                     "label": "待办任务",
                     "description": "任务分配、截止日期和进度提醒",
                     "icon": "bi-list-check",
-                    "enabled": preferences.task_reminders_enabled,
+                    "enabled": preferences.task_reminder_enabled,
                 },
             ]
+
+    
+    can_view_articles = current_account.has_perm("app01.view_article")
+    can_add_article=current_account.has_perm("app01.add_article")
+    article_queryset=models.Article.objects.none()
+    page_str,goto_page_str="",""
+
     article_view=req.GET.get("view","home")
     if article_view not in {"home","mine"}:
         article_view="home"
     article_search=req.GET.get("q","").strip()
-    article_obj=None
-    can_add_article=current_account.has_perm("app01.add_article")
-    if active_tab == "articles" and current_account.has_perm("app01.view_article"):
+
+    if active_tab == "articles" and can_view_articles:
         articles=models.Article.objects.select_related("author","project")
 
         if article_view == "mine":
@@ -121,9 +127,9 @@ def profile(req):
                 |Q(author__username__icontains=article_search)
                 |Q(author__profile_info__nickname__icontains=article_search)
             )
-        article_obj=Pagination(req,queryset=articles)
-        article_queryset=article_obj.page_queryset
-        page_str,goto_page_str=article_obj.html()
+        article_pager=Pagination(req,queryset=articles)
+        article_queryset=article_pager.page_queryset
+        page_str,goto_page_str=article_pager.html()
     if req.method == "GET":
         form = ProfileInfoForm(instance=profile_info)
     else:
@@ -152,7 +158,8 @@ def profile(req):
         "article_queryset":article_queryset,
         "page_str":page_str,
         "goto_page_str":goto_page_str,
-        "can_add_article":can_add_article
+        "can_add_article":can_add_article,
+        "can_view_articles": can_view_articles,
     }
     return render(req, "profile.html", content)
 
@@ -391,9 +398,9 @@ def notification_preference_update(request):
         )
 
     allowed_fields = {
-        "user_messages_enabled",
-        "system_messages_enabled",
-        "task_reminders_enabled",
+        "user_message_enabled",
+        "system_message_enabled",
+        "task_reminder_enabled",
     }
     field_name = request.POST.get("key")
     raw_value = request.POST.get("enabled")

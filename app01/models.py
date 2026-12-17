@@ -911,7 +911,7 @@ class AccountNotificationPreference(models.Model):
 
 
 class Article(models.Model):
-    """员工发布的技术分享，设计案列和成果介绍"""
+    """员工发布的技术分享，设计案例和成果介绍"""
 
     CATEGORY_TECHNICAL = "technical"
     CATEGORY_DESIGN_CASE = "design_case"
@@ -919,7 +919,7 @@ class Article(models.Model):
 
     CATEGORY_CHOICES = (
         (CATEGORY_TECHNICAL, "技术分享"),
-        (CATEGORY_DESIGN_CASE, "设计案列"),
+        (CATEGORY_DESIGN_CASE, "设计案例"),
         (CATEGORY_SHOWCASE, "成果展示"),
     )
 
@@ -962,9 +962,6 @@ class Article(models.Model):
 
     class Meta:
         ordering=["-published_at","-created_at"]
-        permissions=[
-            ("pubish_article","can publish articles")
-        ]
 
     def __str__(self):
         return self.title

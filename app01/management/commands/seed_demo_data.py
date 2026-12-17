@@ -633,7 +633,7 @@ class Command(BaseCommand):
 
                 # 清理文章要早于演示账号；文章作者外键会保护账号记录。
                 deleted_count += models.Article.objects.filter(
-                    summary__startswith=f"{DEMO_TAG}|article|"
+                    title__startswith="[DEMO-SEED] "
                 ).delete()[0]
                 
                 # 删除演示账号前，所有由它们登记或创建的演示业务记录 已经处理完毕。ProfileInfo 会随 Account 级联删除。

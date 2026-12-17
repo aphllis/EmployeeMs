@@ -139,7 +139,7 @@
                             <button class="btn btn-outline-primary" type="submit">搜索</button>
                         </form>
 
-                        {% if article_page %}
+                        {% if can_view_articles %}
                             {% for article in article_queryset %}
                             <article class="article-feed-item">
                                 <div class="d-flex justify-content-between gap-2">

@@ -2,7 +2,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-
+from django.urls import reverse
 from app01 import models
 from app01.utils.form import ArticleForm
 from app01.utils.permission import get_current_account
@@ -29,17 +29,17 @@ def article_add(req):
     if req.method == "POST" and form.is_valid():
         article = form.save(commit=False)
         article.author = account
-
         intent = req.POST.get("intent")
-        if intent == "publish":
-            article.status = models.Article.STATUS_PUBLISHED
-            article.published_at = timezone.now()
-        elif intent == "draft":
-            article.status = models.Article.STATUS_DRAFT
+        if intent not in {"publish","draft"}:
+            form.add_error(None,"无效保存操作")
         else:
-            form.add_error(None, "无效保存操作")
-        article.save()
-        return redirect("/profile/?tab=articles&view=mine")
+            if intent == "publish":
+                article.status = models.Article.STATUS_PUBLISHED
+                article.published_at = timezone.now()
+            else:
+                article.status = models.Article.STATUS_DRAFT
+            article.save()
+            return redirect("/profile/?tab=articles&view=mine")
     return render(
         req,
         "form.html",
@@ -89,18 +89,17 @@ def article_edit(request, article_id):
         article = form.save(commit=False)
         intent = request.POST.get("intent")
 
-        if intent == "publish":
-            article.status = models.Article.STATUS_PUBLISHED
-            if not article.published_at:
-                article.published_at = timezone.now()
-        elif intent == "draft":
-            article.status = models.Article.STATUS_DRAFT
-        else:
+        if intent not in {"publish","draft"}:
             form.add_error(None, "无效的保存操作")
-            return render(request, "article_form.html", {"form": form})
-
-        article.save()
-        return redirect("/profile/?tab=articles&view=mine")
+        else:
+            if intent == "publish":
+                article.status = models.Article.STATUS_PUBLISHED
+                if not article.published_at:
+                    article.published_at = timezone.now()
+            else:
+                article.status = models.Article.STATUS_DRAFT
+            article.save()
+            return redirect("/profile/?tab=articles&view=mine")
 
     return render(
         request,
@@ -160,5 +159,9 @@ def article_detail(request, article_id):
             "can_edit_article": article.author_id == account.pk,
             # 文章可能关联了用户无权查看的项目，模板只在允许时展示项目链接。
             "can_view_project": can_view_project,
+            "back_url":(
+                f"{reverse('profile')}?tab=articles&view="
+                f"{'mine' if article.author_id == account.pk else 'home'}"
+            ),
         },
     )

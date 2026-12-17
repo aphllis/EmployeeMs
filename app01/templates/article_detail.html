@@ -25,7 +25,14 @@
             <p class="lead text-muted">{{ article.summary }}</p>
             <hr>
             {% endif %}
-
+            {% if can_view_project and article.project %}
+            <div class="small text-muted mb-3">
+                关联项目：
+                <a href="{% url 'project_detail' project_id=article.project_id %}">
+                    {{ article.project.project_code }} · {{ article.project.name }}
+                </a>
+            </div>
+            {% endif %}
             {# 正文按纯文本展示，避免把用户内容当成 HTML 执行。 #}
             <div class="article-content">{{ article.content|linebreaksbr }}</div>
 

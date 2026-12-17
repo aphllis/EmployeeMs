@@ -12,6 +12,7 @@ class Command(BaseCommand):
         role_model_permissions = {
             "SuperAdmin": [
                 (models.Account, ["view"]),
+                (models.Article,["view"]),
             ],
             "HRAdmin": [
                 (models.Account, ["view", "add", "change"]),
@@ -26,6 +27,7 @@ class Command(BaseCommand):
                 (models.ProjectResource, ["view", "add", "change"]),
                 (models.ProjectPayment, ["view", "add"]),
                 (models.ProjectPathTemplate, ["view", "add", "change"]),
+                (models.Article,["view","add","change"]),
             ],
             "ProjectManager": [
                 (models.TaskManage, ["view", "add", "change"]),
