@@ -216,6 +216,13 @@ class Command(BaseCommand):
                 },
             )
 
+            # 为演示账号准备通知偏好；重跑种子命令时保留用户已调整的开关。
+            _, created = models.AccountNotificationPreference.objects.get_or_create(
+                account=accounts[key]
+            )
+            if created:
+                self.created_count += 1
+
         # 创建或更新项目公共路径模版
         # 模板是共享盘上的逻辑规则，不会真的在磁盘上创建目录。
         template_specs = {
@@ -399,13 +406,12 @@ class Command(BaseCommand):
                 },
                 {
                     "category": spec["category"],
-                    "summary": f"article|{key}|{spec['summary']}",
+                    "summary": spec["summary"],
                     "content": spec["content"],
                     "project": projects[spec["project"]],
                     "status": models.Article.STATUS_PUBLISHED,
                     # 使用相对当前日期的发布时间，让演示列表看起来有时间先后。
-                    "published_at": timezone.now()
-                    - timedelta(days=spec["days_ago"]),
+                    "published_at": timezone.now() - timedelta(days=spec["days_ago"]),
                 },
             )
 
@@ -635,7 +641,7 @@ class Command(BaseCommand):
                 deleted_count += models.Article.objects.filter(
                     title__startswith="[DEMO-SEED] "
                 ).delete()[0]
-                
+
                 # 删除演示账号前，所有由它们登记或创建的演示业务记录 已经处理完毕。ProfileInfo 会随 Account 级联删除。
                 demo_usernames = [f"demo_seed_{key}" for key in ROLE_NAMES]
                 deleted_count += models.Account.objects.filter(

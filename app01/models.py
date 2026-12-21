@@ -910,6 +910,46 @@ class AccountNotificationPreference(models.Model):
         return f"{self.account.username}的通知偏好"
 
 
+class Notification(models.Model):
+    """发给单个账号的站内通知及其已读状态。"""
+
+    CATEGORY_USER_MESSAGE = "user_message"
+    CATEGORY_SYSTEM_MESSAGE = "system_message"
+    CATEGORY_TASK_REMINDER = "task_reminder"
+    CATEGORY_CHOICES = (
+        (CATEGORY_USER_MESSAGE, "用户消息"),
+        (CATEGORY_SYSTEM_MESSAGE, "系统消息"),
+        (CATEGORY_TASK_REMINDER, "待办任务"),
+    )
+
+    account = models.ForeignKey(
+        Account,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+        verbose_name="接收账号",
+    )
+    category = models.CharField(
+        "通知类别", max_length=24, choices=CATEGORY_CHOICES
+    )
+    title = models.CharField("标题", max_length=160)
+    body = models.TextField("内容", blank=True)
+    target_url = models.CharField("跳转地址", max_length=500, blank=True)
+    created_at = models.DateTimeField("创建时间", auto_now_add=True)
+    read_at = models.DateTimeField("已读时间", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["account", "read_at", "created_at"],
+                name="app01_notif_idx",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.account.username} - {self.title}"
+
+
 class Article(models.Model):
     """员工发布的技术分享，设计案例和成果介绍"""
 

@@ -20,6 +20,7 @@ from app01.utils.permission import (
     account_permission_any,
     get_current_account,
 )
+from app01.utils.notifications import create_notification
 
 
 def visible_tasks_for(account):
@@ -38,6 +39,45 @@ def visible_tasks_for(account):
         return queryset.filter(executor_id=account.employee_id)
 
     return queryset.none()
+
+
+def _notify_task_assignee(task, actor):
+    """新任务或重新分配时提醒新的执行账号。"""
+    recipient = models.Account.objects.filter(
+        employee_id=task.executor_id, is_active=True
+    ).first()
+    if not recipient:
+        return
+
+    due_text = (
+        f"截止日期：{task.due_date:%Y-%m-%d}" if task.due_date else "尚未设置截止日期"
+    )
+    create_notification(
+        account=recipient,
+        actor=actor,
+        category=models.Notification.CATEGORY_TASK_REMINDER,
+        title=f"新任务：{task.title}",
+        body=due_text,
+        target_url=reverse("task_detail", kwargs={"task_id": task.pk}),
+    )
+
+
+def _notify_task_creator(task, actor, title, body):
+    """任务进度有变化时通知创建者；没有创建者账号时不发送。"""
+    if not task.created_by_id:
+        return
+    creator = models.Account.objects.filter(
+        pk=task.created_by_id, is_active=True
+    ).first()
+    if creator:
+        create_notification(
+            account=creator,
+            actor=actor,
+            category=models.Notification.CATEGORY_TASK_REMINDER,
+            title=title,
+            body=body,
+            target_url=reverse("task_detail", kwargs={"task_id": task.pk}),
+        )
 
 
 @account_permission_any(
@@ -131,6 +171,7 @@ def task_add(req):
                 progress=task.progress,
                 note="任务创建并分配",
             )
+        _notify_task_assignee(task, actor=account)
         return redirect("task_detail", task_id=task.pk)
     return render(
         req,
@@ -209,7 +250,10 @@ def task_edit(request, task_id):
     )
 
     if request.method == "POST" and form.is_valid():
+        previous_executor_id = task.executor_id
         form.save()
+        if task.executor_id != previous_executor_id:
+            _notify_task_assignee(task, actor=get_current_account(request))
         return redirect("task_detail", task_id=task.pk)
 
     return render(
@@ -327,6 +371,8 @@ def task_progress(req, task_id):
     task_queryset = models.TaskManage.objects.filter(executor_id=account.employee_id)
 
     # select_for_update提供排他锁，必须在事务中实现，常解决高并发下的竟态
+    previous_status = None
+    previous_progress = None
     with transaction.atomic():
         task = task_queryset.select_for_update().filter(pk=task_id).first()
         if task is None:
@@ -341,6 +387,8 @@ def task_progress(req, task_id):
                 {"success": False, "error": "该任务已结束,不能更新进度"}, status=409
             )
         if form_is_valid:
+            previous_status = task.status
+            previous_progress = task.progress
             log = form.save(commit=False)
             log.task = task
             log.account = account
@@ -358,6 +406,14 @@ def task_progress(req, task_id):
             for field, error_list in form.errors.items()
         }
         return JsonResponse({"success": False, "errors": errors}, status=400)
+
+    if (task.status, task.progress) != (previous_status, previous_progress):
+        _notify_task_creator(
+            task,
+            actor=account,
+            title=f"任务进度更新：{task.title}",
+            body=f"当前状态：{task.get_status_display()}；完成进度：{task.progress}%",
+        )
     return JsonResponse(
         {"success": True, "message": "进度已登记", "task_id": task.pk},
     )
@@ -403,4 +459,17 @@ def task_cancel(request, task_id):
             for field, error_list in form.errors.items()
         }
         return JsonResponse({"success": False, "errors": errors}, status=400)
+
+    recipient = models.Account.objects.filter(
+        employee_id=task.executor_id, is_active=True
+    ).first()
+    if recipient:
+        create_notification(
+            account=recipient,
+            actor=account,
+            category=models.Notification.CATEGORY_TASK_REMINDER,
+            title=f"任务已取消：{task.title}",
+            body=form.cleaned_data["reason"],
+            target_url=reverse("task_detail", kwargs={"task_id": task.pk}),
+        )
     return JsonResponse({"success": True, "message": "任务已取消", "task_id": task.pk})

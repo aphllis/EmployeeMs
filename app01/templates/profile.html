@@ -337,44 +337,37 @@
                                 </div>
                             </section>
 
-                            {% elif setting_section == 'notifications' %}
+                            {% elif settings_section == 'notifications' %}
                             <section>
-                                {# 下阶段接入通知偏好模型和保存接口后，在此处展开开关 #}
-                                <div class="alert alert-light border mb-0">
-                                    <div id="notification-preferences"
-                                        data-url="{% url 'notification_preference_update' %}">
-                                        {% csrf_token %}
+                                <div id="notification-preferences"
+                                    data-url="{% url 'notification_preference_update' %}">
+                                    {% csrf_token %}
 
-                                        {% for item in notification_items %}
-                                        <div class="notification-setting-row">
-                                            <div class="notification-setting-description">
-                                                <span class="notification-setting-icon">
-                                                    <i class="bi {{ item.icon }}"></i>
-                                                </span>
-                                                <div>
-                                                    <div class="fw-semibold">{{ item.label }}</div>
-                                                    <div class="small text-muted">{{ item.description }}</div>
-                                                </div>
-                                            </div>
+                                    {% for item in notification_items %}
+                                    <div class="profile-security-row">
+                                        <div>
+                                            <div class="fw-semibold">{{ item.label }}</div>
+                                            <div class="small text-muted">{{ item.description }}</div>
+                                        </div>
 
-                                            <div class="notification-setting-control">
-                                                <span class="small"
-                                                    data-notification-status="{{ item.key }}">
-                                                    {% if item.enabled %}已开启{% else %}已关闭{% endif %}
-                                                </span>
+                                        <div class="notification-setting-control">
+                                            <span class="small" role="status" aria-live="polite"
+                                                data-notification-status="{{ item.key }}">
+                                                {% if item.enabled %}已开启{% else %}已关闭{% endif %}
+                                            </span>
 
-                                                <div class="form-check form-switch mb-0">
-                                                    <input class="form-check-input"
-                                                        type="checkbox"
-                                                        role="switch"
-                                                        data-notification-toggle
-                                                        data-key="{{ item.key }}"
-                                                        {% if item.enabled %}checked{% endif %}>
-                                                </div>
+                                            <div class="form-check form-switch mb-0">
+                                                <input class="form-check-input"
+                                                    type="checkbox"
+                                                    role="switch"
+                                                    data-notification-toggle
+                                                    data-key="{{ item.key }}"
+                                                    aria-label="接收{{ item.label }}通知"
+                                                    {% if item.enabled %}checked{% endif %}>
                                             </div>
                                         </div>
-                                        {% endfor %}
                                     </div>
+                                    {% endfor %}
                                 </div>
                             </section>
                             {% endif %}
@@ -980,50 +973,51 @@ document.addEventListener("DOMContentLoaded", function () {
     const notificationRoot = document.getElementById("notification-preferences");
 
     if (notificationRoot) {
-    const csrfToken = notificationRoot.querySelector(
-        'input[name="csrfmiddlewaretoken"]'
-    ).value;
+        const csrfToken = notificationRoot.querySelector(
+            'input[name="csrfmiddlewaretoken"]'
+        ).value;
 
-    notificationRoot.querySelectorAll("[data-notification-toggle]").forEach((toggle) => {
-        toggle.addEventListener("change", async () => {
-            const previousValue = !toggle.checked;
-            toggle.disabled = true;
-
-            const body = new FormData();
-            body.set("key", toggle.dataset.key);
-            body.set("enabled", String(toggle.checked));
-
-            try {
-                const response = await fetch(notificationRoot.dataset.url, {
-                    method: "POST",
-                    body,
-                    credentials: "same-origin",
-                    headers: {
-                        "Accept": "application/json",
-                        "X-Requested-With": "XMLHttpRequest",
-                        "X-CSRFToken": csrfToken,
-                    },
-                });
-                const result = await response.json();
-
-                if (!response.ok || !result.success) {
-                    throw new Error(result.error || "保存通知设置失败");
-                }
-
+        notificationRoot.querySelectorAll("[data-notification-toggle]").forEach((toggle) => {
+            toggle.addEventListener("change", async () => {
+                const previousValue = !toggle.checked;
                 const status = notificationRoot.querySelector(
                     `[data-notification-status="${toggle.dataset.key}"]`
                 );
-                status.textContent = result.enabled ? "已开启" : "已关闭";
-            } catch (error) {
-                // 保存失败时恢复开关，保持界面与数据库一致。
-                toggle.checked = previousValue;
-                window.alert(error.message);
-            } finally {
-                toggle.disabled = false;
-            }
+                toggle.disabled = true;
+                status.textContent = "正在保存…";
+
+                const body = new FormData();
+                body.set("key", toggle.dataset.key);
+                body.set("enabled", String(toggle.checked));
+
+                try {
+                    const response = await fetch(notificationRoot.dataset.url, {
+                        method: "POST",
+                        body,
+                        credentials: "same-origin",
+                        headers: {
+                            "Accept": "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                            "X-CSRFToken": csrfToken,
+                        },
+                    });
+                    const result = await response.json().catch(() => ({}));
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.error || "保存通知设置失败");
+                    }
+
+                    status.textContent = result.enabled ? "已开启" : "已关闭";
+                } catch {
+                    // 保存失败时恢复开关，保持界面与数据库一致。
+                    toggle.checked = previousValue;
+                    status.textContent = "保存失败，已恢复原设置";
+                } finally {
+                    toggle.disabled = false;
+                }
+            });
         });
-    });
-}
+    }
 });
 </script>
 {% endblock %}

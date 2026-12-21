@@ -404,6 +404,24 @@ td .employment-status-dot.is-resigned {
     min-width: 7rem;
 }
 
+/* 个人中心文章列表：相邻文章之间保留间距，并用分割线区分。 */
+.profile-articles > .article-feed-item {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.profile-articles > .article-feed-item:last-of-type {
+    border-bottom: 0;
+}
+
+.profile-articles > .article-feed-item h2 a {
+    color: var(--text-main);
+}
+
+.profile-articles > .article-feed-item h2 a:hover {
+    color: var(--bs-primary);
+}
+
 /* 个人设置内部采用左侧分类、右侧内容，和外层横向主导航形成层级。 */
 .profile-settings-layout {
     display: grid;
@@ -512,6 +530,76 @@ td .employment-status-dot.is-resigned {
 
 .notification-setting-control {
     gap: 0.75rem;
+}
+
+/* 全站通知入口、预览列表和通知中心共用的样式。 */
+.notification-unread-count:not(.d-none) {
+    position: absolute;
+    top: 0.1rem;
+    left: 1.8rem;
+    font-size: 0.65rem;
+}
+
+.notification-dropdown-menu {
+    width: min(24rem, calc(100vw - 1.5rem));
+}
+
+.notification-dropdown-header,
+.notification-dropdown-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+}
+
+.notification-dropdown-header {
+    border-bottom: 1px solid var(--card-border);
+}
+
+.notification-dropdown-items {
+    max-height: min(65vh, 28rem);
+    overflow-y: auto;
+}
+
+.notification-dropdown-item {
+    white-space: normal;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.notification-dropdown-item.is-unread {
+    background-color: #f3f7ff;
+}
+
+.notification-dropdown-item-title {
+    display: block;
+    color: var(--text-main);
+}
+
+.notification-dropdown-footer {
+    justify-content: center;
+    text-decoration: none;
+    border-top: 1px solid var(--card-border);
+}
+
+.notification-center-item {
+    padding: 1rem;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.notification-center-item:last-child {
+    border-bottom: 0;
+}
+
+.notification-center-item.is-unread {
+    border-left: 3px solid var(--bs-primary);
+    background-color: #f8faff;
+}
+
+.notification-toast-link {
+    display: inline-block;
+    margin-top: 0.35rem;
+    color: inherit;
+    font-weight: 600;
 }
 
 /* 移动端响应式样式 */

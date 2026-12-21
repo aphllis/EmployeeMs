@@ -24,6 +24,7 @@ from app01.views.api_views import EmployeeViewSet, DepartmentViewSet
 
 from app01.views import (
     department,
+    notification,
     position,
     login,
     task,
@@ -239,6 +240,19 @@ urlpatterns = [
         "profile/notifications/preferences/",
         profile.notification_preference_update,
         name="notification_preference_update",
+    ),
+    # 站内通知
+    path("notifications/", notification.notification_center, name="notification_center"),
+    path("notifications/feed/", notification.notification_feed, name="notification_feed"),
+    path(
+        "notifications/<int:notification_id>/read/",
+        notification.notification_mark_read,
+        name="notification_mark_read",
+    ),
+    path(
+        "notifications/read-all/",
+        notification.notification_mark_all_read,
+        name="notification_mark_all_read",
     ),
     # 文章
     path("articles/add/", article.article_add, name="article_add"),

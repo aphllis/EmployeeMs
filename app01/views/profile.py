@@ -20,6 +20,30 @@ from app01.utils.form import (
     AvatarUploadForm,
 )
 
+NOTIFICATION_PREFERENCE_ITEMS = (
+    {
+        "key": "user_message_enabled",
+        "label": "用户消息",
+        "description": "员工之间的留言和回复",
+        "icon": "bi-chat-dots",
+    },
+    {
+        "key": "system_message_enabled",
+        "label": "系统消息",
+        "description": "账号、安全和平台公告",
+        "icon": "bi-megaphone",
+    },
+    {
+        "key": "task_reminder_enabled",
+        "label": "待办任务",
+        "description": "任务分配、截止日期和进度提醒",
+        "icon": "bi-list-check",
+    },
+)
+NOTIFICATION_PREFERENCE_FIELDS = frozenset(
+    item["key"] for item in NOTIFICATION_PREFERENCE_ITEMS
+)
+
 
 def _default_profile_nickname(account):
     base = account.username
@@ -72,32 +96,16 @@ def profile(req):
             .order_by("-updated_at", "-id")
         )
     if active_tab == "settings" and settings_section == "notifications":
-            preferences, _ = models.AccountNotificationPreference.objects.get_or_create(
-                account=current_account
-            )
-            notification_items = [
-                {
-                    "key": "user_message_enabled",
-                    "label": "用户消息",
-                    "description": "员工之间的留言和回复",
-                    "icon": "bi-chat-dots",
-                    "enabled": preferences.user_message_enabled,
-                },
-                {
-                    "key": "system_message_enabled",
-                    "label": "系统消息",
-                    "description": "账号、安全和平台公告",
-                    "icon": "bi-megaphone",
-                    "enabled": preferences.system_message_enabled,
-                },
-                {
-                    "key": "task_reminder_enabled",
-                    "label": "待办任务",
-                    "description": "任务分配、截止日期和进度提醒",
-                    "icon": "bi-list-check",
-                    "enabled": preferences.task_reminder_enabled,
-                },
-            ]
+        preferences, _ = models.AccountNotificationPreference.objects.get_or_create(
+            account=current_account
+        )
+        notification_items = [
+            {
+                **item,
+                "enabled": getattr(preferences, item["key"]),
+            }
+            for item in NOTIFICATION_PREFERENCE_ITEMS
+        ]
 
     
     can_view_articles = current_account.has_perm("app01.view_article")
@@ -152,7 +160,7 @@ def profile(req):
         "projects": projects,
         "profile_tags": profile_info.tags.all(),
         "tag_form": ProfileTagForm(),
-        "notification_items":notification_items,
+        "notification_items": notification_items,
         "article_view":article_view,
         "article_search":article_search,
         "article_queryset":article_queryset,
@@ -397,15 +405,13 @@ def notification_preference_update(request):
             status=403,
         )
 
-    allowed_fields = {
-        "user_message_enabled",
-        "system_message_enabled",
-        "task_reminder_enabled",
-    }
     field_name = request.POST.get("key")
     raw_value = request.POST.get("enabled")
 
-    if field_name not in allowed_fields or raw_value not in {"true", "false"}:
+    if (
+        field_name not in NOTIFICATION_PREFERENCE_FIELDS
+        or raw_value not in {"true", "false"}
+    ):
         return JsonResponse(
             {"success": False, "error": "通知设置参数无效"},
             status=400,
