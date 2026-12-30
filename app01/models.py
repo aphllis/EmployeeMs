@@ -139,6 +139,8 @@ class Employee(models.Model):
         related_name="employees",
     )
     # django的约束
+    def __str__(self):
+        return self.name
 
 
 class Project(models.Model):

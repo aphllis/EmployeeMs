@@ -56,7 +56,6 @@ def login_ds(req):
         client.delete(redis_key)
 
         # 先根据用户名查询数据库数据是否存在
-        # admin_obj=models.Admin.objects.filter(username=username).first()
         account_obj = models.Account.objects.filter(username=username).first()
         if not account_obj:
             # 主动添加错误信息
@@ -93,9 +92,6 @@ def login_ds(req):
             form.add_error("password", "该管理员账号已被禁用")
             return render(req, "login.html", {"form": form})
 
-        legacy_admin = models.Account.objects.filter(
-            username=account_obj.username
-        ).first()
         # 密码校验成功：
         # 用户名和密码正确
         # 网站服务器生成随机字符串，写入浏览器的cookie中，再写入session中
@@ -120,19 +116,6 @@ def logout_ds(req):
 
 def img_code(req):
     """图片验证码"""
-    # img,code_str=check_code()
-    # print(code_str)
-
-    # #1.写入session中，为后面的图片验证码做校验
-    # req.session['img_code']=code_str
-
-    # #2.给session设置60s超时
-    # req.session.set_expiry(60)
-
-    # stream=BytesIO()
-    # img.save(stream,'png')
-    # return HttpResponse(stream.getvalue())
-
     ##### 利用redis 替换数据库的验证码存储 #####
     img, code_str = check_code()
 
